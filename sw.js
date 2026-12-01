@@ -1,10 +1,26 @@
 // Service worker mínimo: hace la web instalable como app. Los datos siempre se piden a la red.
-// v28f: la página se pide siempre a la red sin caché del navegador (antes el iPhone podía seguir con el index viejo)
+// v28f (sustituido en v117): la página se pide siempre a la red sin caché del navegador (antes el iPhone podía seguir con el index viejo)
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// v117: la web (esta página pequeña) abre al momento desde la caché del móvil y se actualiza sola en segundo plano.
+// Así no espera a GitHub antes de empezar a cargar la app (con poca cobertura se nota mucho). Los datos siguen yendo siempre a la red.
+var SHELL = 'taf-shell-v1';
 self.addEventListener('fetch', e => {
   if (e.request.mode !== 'navigate') return;
-  e.respondWith(fetch(e.request.url, { cache: 'no-store', credentials: 'same-origin' }).catch(() => new Response(
+  var key = new URL('./', self.registration.scope).href; // misma página para cualquier ?cliente= / ?coach=
+  var u = new URL(e.request.url), raiz = new URL(key).pathname;
+  if (u.pathname !== raiz && u.pathname !== raiz + 'index.html') { // qr/, demo/, nov/…: como antes, siempre a la red
+    e.respondWith(fetch(e.request.url, { cache: 'no-store', credentials: 'same-origin' }).catch(() => fetch(e.request)));
+    return;
+  }
+  var red = fetch(e.request.url, { cache: 'no-store', credentials: 'same-origin' }).then(r => {
+    if (r && r.ok) { var c = r.clone(); caches.open(SHELL).then(ca => ca.put(key, c)); }
+    return r;
+  });
+  e.respondWith(caches.open(SHELL).then(ca => ca.match(key)).then(hit => {
+    if (hit) { e.waitUntil(red.catch(() => { })); return hit; }
+    return red;
+  }).catch(() => red).catch(() => new Response(
     '<meta name="viewport" content="width=device-width"><p style="font-family:sans-serif;text-align:center;margin-top:40vh">Sin conexión. Vuelve a abrir TAF cuando tengas internet.</p>',
     { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
 });
