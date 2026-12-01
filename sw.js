@@ -13,5 +13,21 @@ self.addEventListener('fetch', e => {
 try {
   importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
   firebase.initializeApp({ apiKey: 'AIzaSyCQ5EfwfT6nL5hgKgrdeUeyqS9UI801jic', authDomain: 'taf-app-c9455.firebaseapp.com', projectId: 'taf-app-c9455', storageBucket: 'taf-app-c9455.firebasestorage.app', messagingSenderId: '968765189360', appId: '1:968765189360:web:48fac0424b4717eca32635' });
-  firebase.messaging();
+  var msg = firebase.messaging();
+  // v116: si el aviso llega solo con datos (sin «notification»), lo mostramos nosotros
+  msg.onBackgroundMessage(function (p) {
+    if (p && p.notification) return; // ya lo muestra Firebase solo
+    var d = (p && p.data) || {};
+    return self.registration.showNotification(d.title || 'TAF', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, data: { url: d.link || './' } });
+  });
 } catch (e) { }
+
+// v116: al tocar el aviso se abre (o se trae al frente) la app
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = (e.notification.data && (e.notification.data.url || (e.notification.data.FCM_MSG && e.notification.data.FCM_MSG.fcmOptions && e.notification.data.FCM_MSG.fcmOptions.link))) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) { if ('focus' in cs[i]) return cs[i].focus(); }
+    return self.clients.openWindow(url);
+  }));
+});
