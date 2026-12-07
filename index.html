@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="TAF">
 <title>TeamAngelFit</title>
+<!-- v133: copia de lo apuntado sin conexión (taf_pend) -->
 <!-- v117: preconnect + la web abre desde la caché del móvil (se actualiza sola en segundo plano) -->
 <!-- v116: push con token renovado al abrir (silent) -->
 <!-- v29c: v24 + fondo blanco abajo + sin margen abajo (el blanco de Google hace de zona del indicador) -->
@@ -84,10 +85,13 @@
         if (e.data.op === 'set') {
           if ('s' in e.data) { if (e.data.s) localStorage.setItem('taf_sess', JSON.stringify(e.data.s)); else localStorage.removeItem('taf_sess'); }
           if ('fid' in e.data) { if (e.data.fid) localStorage.setItem('taf_fid', '1'); else localStorage.removeItem('taf_fid'); }
+          // v133: copia de lo que el cliente ha apuntado y aún no ha llegado al servidor (poca cobertura)
+          if (e.data.pend && e.data.pend.k) { var P = JSON.parse(localStorage.getItem('taf_pend') || '{}'); if (e.data.pend.v) P[e.data.pend.k] = e.data.pend.v; else delete P[e.data.pend.k]; localStorage.setItem('taf_pend', JSON.stringify(P)); }
           return;
         }
         var s = JSON.parse(localStorage.getItem('taf_sess') || 'null');
-        e.source.postMessage({ taf: 'ses', s: s, fid: localStorage.getItem('taf_fid') === '1' && !!localStorage.getItem('taf_fid_id') }, e.origin);
+        var pd = null; try { pd = JSON.parse(localStorage.getItem('taf_pend') || 'null'); } catch (er2) { }
+        e.source.postMessage({ taf: 'ses', s: s, fid: localStorage.getItem('taf_fid') === '1' && !!localStorage.getItem('taf_fid_id'), pend: pd }, e.origin);
       } catch (er) { e.source.postMessage({ taf: 'ses', s: null, fid: false }, e.origin); }
       return;
     }
