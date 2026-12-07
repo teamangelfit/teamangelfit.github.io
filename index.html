@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="TAF">
 <title>TeamAngelFit</title>
+<!-- v135: foto de la última dieta al abrir mientras carga Google -->
 <!-- v133: copia de lo apuntado sin conexión (taf_pend) -->
 <!-- v117: preconnect + la web abre desde la caché del móvil (se actualiza sola en segundo plano) -->
 <!-- v116: push con token renovado al abrir (silent) -->
@@ -36,6 +37,10 @@
   #splash b { font-size: 56px; letter-spacing: 0; font-style: italic; }
   #splash i { display: block; width: 70px; height: 4px; background: #e01e1e; margin: 6px 0 14px; }
   #splash.off { opacity: 0; pointer-events: none; }
+  /* v135: foto de la última dieta mientras carga Google */
+  #snap { position: fixed; inset: 0; z-index: 5; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: #f2f2f2; transition: opacity .3s; }
+  #snap iframe { background: #f2f2f2; }
+  #snapPill { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 8px); z-index: 6; padding: 6px 12px; border-radius: 999px; background: rgba(21,21,21,.85); color: #fff; font: 600 12px system-ui, -apple-system, sans-serif; white-space: nowrap; pointer-events: none; }
   #fidOv { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: rgba(0,0,0,.75); }
   #instBar { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 8px); z-index: 8; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #151515; color: #fff; font: 600 14px system-ui, -apple-system, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
   #instBar span { flex: 1; }
@@ -50,6 +55,8 @@
 <div id="splash"><b>TAF</b><i></i>TEAM ANGEL FIT</div>
 <script>
   // URL de la app en Google (Implementar > Gestionar implementaciones > URL de la aplicación web, la que acaba en /exec)
+  var SNAPK = null, snapEl = null;
+  function snapOff() { if (!snapEl) return; var x = snapEl; snapEl = null; x.style.opacity = '0'; setTimeout(function () { x.remove(); }, 300); }
   var EXEC = 'https://script.google.com/macros/s/AKfycbwEjy4qlz0JPDYLtE1HdNZItA9YhVeiOAflHp-yIFVRfAL5pV4Rs78R0h8wEH1r3CBRAQ/exec';
 
   var q = new URLSearchParams(location.search);
@@ -65,7 +72,7 @@
   function unb64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
   function azar(n) { return crypto.getRandomValues(new Uint8Array(n)); }
   window.addEventListener('message', function (e) {
-    if (!e.data || (e.data.taf !== 'fid' && e.data.taf !== 'ses' && e.data.taf !== 'push' && e.data.taf !== 'share' && e.data.taf !== 'pip' && e.data.taf !== 'pipData' && e.data.taf !== 'pipPos') ||!/\.googleusercontent\.com$/.test(new URL(e.origin === 'null' ? 'https://x' : e.origin).hostname)) return;
+    if (!e.data || (e.data.taf !== 'fid' && e.data.taf !== 'ses' && e.data.taf !== 'push' && e.data.taf !== 'share' && e.data.taf !== 'pip' && e.data.taf !== 'pipData' && e.data.taf !== 'pipPos' && e.data.taf !== 'snap') ||!/\.googleusercontent\.com$/.test(new URL(e.origin === 'null' ? 'https://x' : e.origin).hostname)) return;
     if (e.data.taf === 'push') { pushPedir(e); return; }
     if (e.data.taf === 'share') { compartir(e.data); return; }
     if (e.data.taf === 'pip') { pipAbrir(e.data); return; }
@@ -76,6 +83,14 @@
       return;
     }
     if (e.data.taf === 'pipPos') { try { if (/^[tmb][lr]$/.test(e.data.p)) localStorage.setItem('taf_pippos', e.data.p); } catch (er) { } return; }
+    // v135: la app manda la foto de su última pantalla de dieta (se enseña al abrir mientras carga) y avisa cuando ya está lista
+    if (e.data.taf === 'snap') {
+      if (e.data.op === 'listo') { snapOff(); return; }
+      if (e.data.op === 'set' && SNAPK && typeof e.data.html === 'string') {
+        try { localStorage.setItem('taf_snap', JSON.stringify({ k: SNAPK, html: e.data.html, css: String(e.data.css || ''), cls: String(e.data.cls || '|'), st: String(e.data.st || ''), ts: Date.now() })); } catch (er) { try { localStorage.removeItem('taf_snap'); } catch (er2) { } }
+      }
+      return;
+    }
     // Sesión de 7 días y Face ID se guardan aquí: en iPhone se borra lo que guarda el iframe de Google
     if (e.data.taf === 'ses') {
       try {
@@ -476,8 +491,22 @@
   if (q.get('c') && !q.get('cliente')) { q.set('cliente', q.get('c')); q.delete('c'); }
   q.set('host', location.origin + location.pathname); // para que el panel cree los enlaces con esta web
   var app = q.get('app');
+  SNAPK = q.get('cliente') && !q.get('coach') ? q.get('cliente') + '|' + (app || '') : null;
   document.title = q.get('coach') ? 'TAF · Panel' : app === 'dieta' ? 'TAF Nutrición' : app === 'entreno' ? 'TAF Entreno' : 'TeamAngelFit';
   var f = document.getElementById('app'), sp = document.getElementById('splash');
+  // v135: si hay foto de la última dieta de este cliente, sale al momento (sin tocar) hasta que la app real está lista
+  try {
+    var sn = SNAPK && JSON.parse(localStorage.getItem('taf_snap') || 'null');
+    if (sn && sn.k === SNAPK && sn.html && Date.now() - sn.ts < 30 * 864e5) {
+      var ea = function (x) { return String(x).replace(/[&"<>]/g, function (c) { return { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }[c]; }); };
+      var cl = (sn.cls || '|').split('|'), fr = document.createElement('iframe'), pill = document.createElement('div');
+      snapEl = document.createElement('div'); snapEl.id = 'snap'; pill.id = 'snapPill'; pill.textContent = 'Cargando…';
+      fr.setAttribute('sandbox', ''); fr.setAttribute('aria-hidden', 'true'); fr.setAttribute('tabindex', '-1');
+      fr.srcdoc = '<!doctype html><html class="' + ea(cl[0] || '') + '" style="' + ea(sn.st || '') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>' + sn.css.replace(/<\/style/gi, '') + '</style><style>input,select,textarea,button,a,label{pointer-events:none}</style></head><body class="' + ea(cl[1] || '') + '"><div id="app">' + sn.html + '</div></body></html>';
+      snapEl.appendChild(fr); snapEl.appendChild(pill); document.body.appendChild(snapEl); sp.className = 'off';
+      setTimeout(function () { if (snapEl) pill.textContent = navigator.onLine === false ? 'Sin conexión · tu última dieta' : 'Conexión lenta · tu última dieta'; }, 6000);
+    }
+  } catch (er) { }
   if (EXEC.indexOf('https://script.google.com/') !== 0) {
     sp.innerHTML = '<b>TAF</b><i></i><span style="letter-spacing:0;font-weight:600;padding:0 24px;text-align:center">Falta poner la URL /exec en index.html</span>';
   } else {
