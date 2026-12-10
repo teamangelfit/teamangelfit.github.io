@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TAF Avisos">
+<meta name="robots" content="noindex">
+<title>TAF Avisos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --bg:#0d0d0d; --card:#181818; --card2:#202020; --line:#2a2a2a; --txt:#f2f2f2; --mut:#9a9a9a; --red:#e01e1e; --red2:#ff3b3b; --ok:#2ecc71; --amb:#f5a623; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  body { padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 20px); min-height:100vh; }
+  header { position:sticky; top:0; z-index:5; background:rgba(13,13,13,.92); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); padding:14px 18px 0; border-bottom:1px solid var(--line); }
+  .top { display:flex; align-items:center; gap:10px; }
+  .logo { font-weight:900; font-size:26px; letter-spacing:1px; color:var(--red); font-style:italic; }
+  .logo span { color:var(--txt); font-style:normal; font-weight:700; font-size:20px; margin-left:4px; letter-spacing:0; }
+  .sp { flex:1; }
+  .ibtn { background:var(--card2); border:1px solid var(--line); color:var(--txt); width:38px; height:38px; border-radius:12px; font-size:18px; display:grid; place-items:center; cursor:pointer; }
+  .ibtn.spin { animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  .hola { color:var(--mut); font-size:14px; margin:6px 0 12px; }
+  .tabs { display:flex; gap:6px; }
+  .tab { flex:1; background:none; border:none; color:var(--mut); font-size:15px; font-weight:600; padding:10px 4px 12px; border-bottom:3px solid transparent; cursor:pointer; }
+  .tab.on { color:var(--txt); border-bottom-color:var(--red); }
+  .tab b { display:inline-block; min-width:20px; padding:1px 6px; margin-left:4px; border-radius:10px; background:var(--red); color:#fff; font-size:12px; }
+  .tab b.z { background:var(--card2); color:var(--mut); }
+  main { padding:12px 14px; max-width:640px; margin:0 auto; }
+  .banner { background:linear-gradient(135deg,#2a0d0d,#1a1a1a); border:1px solid #4a1515; border-radius:16px; padding:14px; margin-bottom:12px; font-size:14px; line-height:1.45; }
+  .banner .btn { margin-top:10px; }
+  .btn { background:var(--red); color:#fff; border:none; border-radius:12px; padding:11px 16px; font-size:15px; font-weight:700; cursor:pointer; width:100%; }
+  .btn.sec { background:var(--card2); border:1px solid var(--line); color:var(--txt); font-weight:600; }
+  .dia { color:var(--mut); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; margin:18px 4px 8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 14px 12px; margin-bottom:10px; position:relative; overflow:hidden; }
+  .card::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--mut); }
+  .card.pendiente::before { background:var(--red); }
+  .card.hecho::before { background:var(--ok); }
+  .card.aviso::before { background:var(--amb); }
+  .card.nuevo { border-color:#5a1d1d; }
+  .card.resuelto { opacity:.5; }
+  .meta { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--mut); margin-bottom:6px; }
+  .tag { font-weight:800; font-size:11px; letter-spacing:.6px; text-transform:uppercase; }
+  .pendiente .tag { color:var(--red2); } .hecho .tag { color:var(--ok); } .aviso .tag { color:var(--amb); }
+  .pnew { background:var(--red); color:#fff; border-radius:6px; padding:1px 6px; font-size:10px; font-weight:800; }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.3; }
+  .txt { color:#cfcfcf; font-size:14px; line-height:1.45; white-space:pre-wrap; word-wrap:break-word; }
+  .txt.corto { max-height:5.8em; overflow:hidden; -webkit-mask-image:linear-gradient(#000 60%,transparent); mask-image:linear-gradient(#000 60%,transparent); }
+  .acc { display:flex; gap:8px; margin-top:10px; }
+  .acc a, .acc button { flex:1; text-align:center; text-decoration:none; font-size:14px; font-weight:700; border-radius:10px; padding:9px 8px; cursor:pointer; }
+  .acc a { background:var(--red); color:#fff; }
+  .acc button { background:var(--card2); color:var(--txt); border:1px solid var(--line); }
+  .acc button.ok { color:var(--ok); }
+  .vacio { text-align:center; color:var(--mut); padding:50px 20px; font-size:15px; line-height:1.5; }
+  .vacio div { font-size:42px; margin-bottom:8px; }
+  .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 20px); transform:translateX(-50%) translateY(120px); background:#262626; border:1px solid var(--line); color:var(--txt); padding:11px 16px; border-radius:12px; font-size:14px; transition:transform .25s; z-index:20; max-width:90%; }
+  .toast.on { transform:translateX(-50%) translateY(0); }
+  .pie { text-align:center; color:#555; font-size:12px; margin-top:24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo">TAF<span>Avisos</span></div>
+    <div class="sp"></div>
+    <button class="ibtn" id="bRef" aria-label="Actualizar">↻</button>
+  </div>
+  <div class="hola" id="hola">Hola, Angel</div>
+  <div class="tabs">
+    <button class="tab on" data-t="pendiente">Pendientes <b id="nP" class="z">0</b></button>
+    <button class="tab" data-t="hecho">Hecho <b id="nH" class="z">0</b></button>
+    <button class="tab" data-t="aviso">Avisos <b id="nA" class="z">0</b></button>
+  </div>
+</header>
+<main>
+  <div id="banner"></div>
+  <div id="lista"></div>
+  <div class="pie" id="pie"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  var EXEC = 'https://script.google.com/macros/s/AKfycbwEjy4qlz0JPDYLtE1HdNZItA9YhVeiOAflHp-yIFVRfAL5pV4Rs78R0h8wEH1r3CBRAQ/exec';
+  var GS = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  var FB = { apiKey: 'AIzaSyCQ5EfwfT6nL5hgKgrdeUeyqS9UI801jic', authDomain: 'taf-app-c9455.firebaseapp.com', projectId: 'taf-app-c9455', storageBucket: 'taf-app-c9455.firebasestorage.app', messagingSenderId: '968765189360', appId: '1:968765189360:web:48fac0424b4717eca32635' };
+  var VAPID = 'BHAEpFjhTQrg7zoJ_NpKcqlBJzXZqZbDDLw39mYu6CaIGaOa8D_bazXQ70Q97CBjMMB43Lkv7uoYBS4EUA_OYOk';
+  var $ = function (id) { return document.getElementById(id); };
+  var LS = window.localStorage;
+
+  // La clave llega una vez en el enlace (#k=...) y se guarda en el móvil; no viaja en la dirección
+  var m = /[#&]k=([a-f0-9]{20,})/i.exec(location.hash);
+  if (m) { LS.setItem('avz_k', m[1]); history.replaceState(null, '', location.pathname); }
+  var KEY = LS.getItem('avz_k') || '';
+  var TAB = LS.getItem('avz_tab') || 'pendiente';
+  var DATA = null; try { DATA = JSON.parse(LS.getItem('avz_data') || 'null'); } catch (e) { }
+  var VISTO = LS.getItem('avz_visto') || '';
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 2600); }
+  function api(accion, extra) {
+    var b = { app: 'avisos', k: KEY, accion: accion }; for (var x in extra || {}) b[x] = extra[x];
+    return fetch(EXEC, { method: 'POST', body: JSON.stringify(b) }).then(function (r) { return r.json(); }).then(function (r) { if (!r || !r.ok) throw new Error((r && r.err) || 'Error'); return r; });
+  }
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  function hora() { var h = new Date().getHours(); return h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches'; }
+  function diaDe(f) {
+    var d = new Date(f), hoy = new Date(); hoy.setHours(0, 0, 0, 0); var x = new Date(d); x.setHours(0, 0, 0, 0);
+    var dif = Math.round((hoy - x) / 864e5);
+    if (dif === 0) return 'Hoy'; if (dif === 1) return 'Ayer';
+    return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' });
+  }
+  function hm(f) { return new Date(f).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); }
+
+  function banner() {
+    var h = '';
+    if (!KEY) h = '<div class="banner"><b>Falta tu enlace personal.</b><br>Abre esta app desde el enlace que te mandó Claude en el hilo «Crear app propia de avisos TAF».</div>';
+    else if (ios && !standalone) h = '<div class="banner"><b>Instálala para recibir avisos:</b><br>1. Toca <b>Compartir</b> (el cuadrado con la flecha) abajo en Safari.<br>2. Elige <b>Añadir a pantalla de inicio</b>.<br>3. Abre <b>TAF Avisos</b> desde el icono y toca «Activar avisos».</div>';
+    else if (!('Notification' in window) || !('serviceWorker' in navigator)) h = '<div class="banner">Este navegador no admite avisos. En iPhone, ábrela desde el icono de la pantalla de inicio.</div>';
+    else if (Notification.permission === 'denied') h = '<div class="banner"><b>Avisos bloqueados.</b><br>Actívalos en Ajustes › Notificaciones › TAF Avisos y vuelve a abrir la app.</div>';
+    else if (Notification.permission !== 'granted' || !LS.getItem('avz_tok')) h = '<div class="banner"><b>Activa los avisos</b> para que te lleguen al móvil lo que hago y lo que te queda pendiente.<button class="btn" id="bAct">🔔 Activar avisos</button></div>';
+    $('banner').innerHTML = h;
+    var b = $('bAct'); if (b) b.onclick = activar;
+  }
+
+  function pinta() {
+    $('hola').textContent = hora() + ', Angel';
+    var it = (DATA && DATA.items) || [];
+    var n = { pendiente: 0, hecho: 0, aviso: 0 };
+    it.forEach(function (x) { if (x.tipo === 'pendiente') { if (!x.hecho) n.pendiente++; } else if (n[x.tipo] != null && x.f > VISTO) n[x.tipo]++; });
+    var tot = { hecho: it.filter(function (x) { return x.tipo === 'hecho'; }).length, aviso: it.filter(function (x) { return x.tipo === 'aviso'; }).length };
+    $('nP').textContent = n.pendiente; $('nP').className = n.pendiente ? '' : 'z';
+    $('nH').textContent = n.hecho || tot.hecho; $('nH').className = n.hecho ? '' : 'z';
+    $('nA').textContent = n.aviso || tot.aviso; $('nA').className = n.aviso ? '' : 'z';
+    document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-t') === TAB); });
+    var l = it.filter(function (x) { return x.tipo === TAB; });
+    if (TAB === 'pendiente') l.sort(function (a, b) { return (a.hecho ? 1 : 0) - (b.hecho ? 1 : 0) || (a.f < b.f ? 1 : -1); });
+    if (!l.length) {
+      $('lista').innerHTML = '<div class="vacio"><div>' + (TAB === 'pendiente' ? '✅' : TAB === 'hecho' ? '💪' : '🔕') + '</div>' +
+        (TAB === 'pendiente' ? 'No tienes nada pendiente.<br>Todo en orden.' : TAB === 'hecho' ? 'Aquí verás lo que voy haciendo.' : 'Sin avisos por ahora.') + '</div>';
+    } else {
+      var h = '', ult = '';
+      l.forEach(function (x) {
+        var d = x.hecho ? 'Resueltos' : diaDe(x.f);
+        if (d !== ult) { h += '<div class="dia">' + esc(d) + '</div>'; ult = d; }
+        var nuevo = !x.hecho && x.f > VISTO && VISTO;
+        var lab = x.tipo === 'pendiente' ? (x.hecho ? 'Resuelto' : 'Pendiente') : x.tipo === 'hecho' ? 'Hecho' : 'Aviso';
+        h += '<div class="card ' + x.tipo + (nuevo ? ' nuevo' : '') + (x.hecho ? ' resuelto' : '') + '">' +
+          '<div class="meta"><span class="tag">' + lab + '</span><span>' + hm(x.f) + '</span>' + (nuevo ? '<span class="pnew">NUEVO</span>' : '') + '</div>' +
+          (x.titulo ? '<h3>' + esc(x.titulo) + '</h3>' : '') +
+          (x.texto ? '<div class="txt' + (x.texto.length > 260 ? ' corto" data-c="1' : '') + '">' + esc(x.texto) + '</div>' : '');
+        var acc = '';
+        if (x.link) acc += '<a href="' + esc(x.link) + '" target="_blank" rel="noopener">' + (/claude\.ai/.test(x.link) ? 'Abrir hilo' : 'Abrir') + ' ↗</a>';
+        if (x.tipo === 'pendiente') acc += '<button data-id="' + esc(x.id) + '" class="' + (x.hecho ? '' : 'ok') + '">' + (x.hecho ? '↩ Volver a pendiente' : '✓ Ya está') + '</button>';
+        if (acc) h += '<div class="acc">' + acc + '</div>';
+        h += '</div>';
+      });
+      $('lista').innerHTML = h;
+    }
+    $('pie').textContent = DATA && DATA.t ? 'Actualizado ' + diaDe(DATA.t).toLowerCase() + ' a las ' + hm(DATA.t) : '';
+  }
+
+  function carga(manual) {
+    if (!KEY) { pinta(); return; }
+    $('bRef').classList.add('spin');
+    return api('lista').then(function (r) {
+      DATA = { items: r.items || [], t: new Date().toISOString() };
+      LS.setItem('avz_data', JSON.stringify(DATA)); pinta();
+      if (manual) toast('Al día ✓');
+    }).catch(function (e) { toast(navigator.onLine ? 'No se pudo actualizar: ' + e.message : 'Sin conexión'); })
+      .then(function () { $('bRef').classList.remove('spin'); });
+  }
+
+  function cargarJs(src) { return new Promise(function (ok, ko) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
+  var reg = null;
+  function fb() {
+    return Promise.all([navigator.serviceWorker.ready, window.firebase ? 0 : cargarJs(GS + 'firebase-app-compat.js').then(function () { return cargarJs(GS + 'firebase-messaging-compat.js'); })]).then(function (x) {
+      if (!firebase.apps.length) firebase.initializeApp(FB);
+      var msg = firebase.messaging();
+      if (!fb.on) { fb.on = 1; msg.onMessage(function (p) { var n = p.notification || p.data || {}; toast('🔔 ' + (n.title || 'Aviso nuevo')); carga(); }); }
+      return msg.getToken({ vapidKey: VAPID, serviceWorkerRegistration: x[0] });
+    });
+  }
+  function activar() {
+    var b = $('bAct'); if (b) { b.disabled = true; b.textContent = 'Activando…'; }
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') throw new Error('Permiso no concedido');
+      return fb();
+    }).then(function (tok) {
+      if (!tok) throw new Error('Sin token');
+      return api('token', { token: tok }).then(function () { LS.setItem('avz_tok', tok); });
+    }).then(function () { toast('Avisos activados ✓'); banner(); })
+      .catch(function (e) { toast('No se pudo activar: ' + e.message); banner(); });
+  }
+  // Renueva el token en silencio al abrir (Firebase lo cambia a veces)
+  function renovar() {
+    if (!KEY || !('Notification' in window) || Notification.permission !== 'granted' || !LS.getItem('avz_tok')) return;
+    fb().then(function (tok) { if (tok && tok !== LS.getItem('avz_tok')) return api('token', { token: tok, viejo: LS.getItem('avz_tok') }).then(function () { LS.setItem('avz_tok', tok); }); }).catch(function () { });
+  }
+
+  $('lista').addEventListener('click', function (e) {
+    var t = e.target.closest('.txt.corto'); if (t) { t.classList.remove('corto'); return; }
+    var b = e.target.closest('button[data-id]'); if (!b) return;
+    var id = b.getAttribute('data-id'), x = (DATA.items || []).filter(function (i) { return i.id === id; })[0]; if (!x) return;
+    x.hecho = !x.hecho; LS.setItem('avz_data', JSON.stringify(DATA)); pinta();
+    api('hecho', { id: id, hecho: x.hecho }).catch(function () { x.hecho = !x.hecho; pinta(); toast('No se pudo guardar'); });
+  });
+  document.querySelectorAll('.tab').forEach(function (t) {
+    t.onclick = function () { TAB = t.getAttribute('data-t'); LS.setItem('avz_tab', TAB); pinta(); window.scrollTo(0, 0); };
+  });
+  $('bRef').onclick = function () { carga(true); };
+  // Al salir de la app, lo visto deja de ser «nuevo»
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { VISTO = new Date().toISOString(); LS.setItem('avz_visto', VISTO); }
+    else { carga(); }
+  });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (r) { reg = r; renovar(); }).catch(function () { });
+  if (!VISTO) { VISTO = new Date(Date.now() - 864e5).toISOString(); LS.setItem('avz_visto', VISTO); }
+  banner(); pinta(); carga();
+})();
+</script>
+</body>
+</html>
