@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TAF PC">
+<meta name="robots" content="noindex">
+<title>TAF PC</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --bg:#0d0d0d; --card:#181818; --card2:#202020; --line:#2a2a2a; --txt:#f2f2f2; --mut:#9a9a9a; --red:#e01e1e; --ok:#2ecc71; --amb:#f5a623; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  body { padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 76px); min-height:100vh; }
+  header { position:sticky; top:0; z-index:5; background:rgba(13,13,13,.92); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); padding:12px 16px 10px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; }
+  .logo { font-weight:900; font-size:24px; letter-spacing:1px; color:var(--red); font-style:italic; }
+  .logo span { color:var(--txt); font-style:normal; font-weight:700; font-size:19px; margin-left:4px; }
+  .sp { flex:1; }
+  .pill { font-size:12px; color:var(--mut); display:flex; align-items:center; gap:6px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#555; }
+  .dot.on { background:var(--ok); box-shadow:0 0 8px var(--ok); } .dot.mal { background:var(--red); }
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex; background:rgba(13,13,13,.96); border-top:1px solid var(--line); padding:6px 4px calc(env(safe-area-inset-bottom) + 6px); }
+  nav button { flex:1; background:none; border:none; color:var(--mut); font-size:11px; font-weight:600; padding:4px 0; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  nav button i { font-style:normal; font-size:21px; filter:grayscale(1); opacity:.7; }
+  nav button.on { color:var(--txt); } nav button.on i { filter:none; opacity:1; }
+  main { padding:12px 14px; max-width:720px; margin:0 auto; }
+  section { display:none; } section.on { display:block; }
+  h2 { font-size:12px; letter-spacing:2.5px; color:var(--red); margin:16px 2px 8px; text-transform:uppercase; }
+  .g { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .g3 { grid-template-columns:1fr 1fr 1fr; } .g4 { grid-template-columns:repeat(4,1fr); }
+  .c { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; }
+  .c small { display:block; color:var(--mut); font-size:10.5px; letter-spacing:1.5px; text-transform:uppercase; } .c b { font-size:20px; }
+  .b { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:12px; padding:13px 10px; font-size:15px; text-align:left; cursor:pointer; position:relative; width:100%; }
+  .b:active { background:#3a0d10; border-color:var(--red); }
+  .b.cen { text-align:center; padding:11px 4px; font-size:14px; }
+  .b.rojo { background:var(--red); border-color:var(--red); font-weight:700; text-align:center; }
+  .b .e { position:absolute; right:12px; top:50%; transform:translateY(-50%); width:8px; height:8px; border-radius:50%; background:#444; } .b .e.on { background:var(--ok); }
+  .pant { position:relative; background:#000; border:1px solid var(--line); border-radius:12px; overflow:auto; -webkit-overflow-scrolling:touch; }
+  .pant img { display:block; width:100%; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .pant.zoom img { width:220%; max-width:none; }
+  .pant .vacio { color:var(--mut); padding:40px 16px; text-align:center; font-size:14px; }
+  .barra { display:flex; gap:6px; margin:8px 0; flex-wrap:wrap; }
+  .barra .b { width:auto; flex:1 1 auto; text-align:center; padding:10px 8px; font-size:13.5px; }
+  .barra .b.sel { border-color:var(--red); background:#2a0d0f; }
+  .movil { max-width:300px; margin:0 auto; border-radius:22px; }
+  input[type=text], textarea { width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:16px; font-family:inherit; }
+  textarea { min-height:110px; resize:vertical; }
+  .row { display:flex; gap:8px; align-items:center; } .row > * { flex:1; }
+  .nota { color:var(--mut); font-size:12.5px; margin:6px 2px; line-height:1.4; }
+  .lista { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px 14px; }
+  .lista div { padding:10px 0; border-bottom:1px solid var(--line); font-size:14.5px; line-height:1.4; } .lista div:last-child { border:none; }
+  .msg { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 84px); transform:translateX(-50%); background:#222; border:1px solid #333; padding:10px 16px; border-radius:20px; font-size:14px; opacity:0; transition:.25s; pointer-events:none; z-index:9; max-width:90%; text-align:center; }
+  .msg.on { opacity:1; }
+  #fuera { display:none; padding:40px 20px; text-align:center; color:var(--mut); line-height:1.5; }
+  #fuera b { color:var(--txt); font-size:18px; display:block; margin-bottom:8px; }
+  label.chk { display:flex; align-items:center; gap:6px; font-size:13.5px; color:var(--mut); flex:0 0 auto; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">TAF<span>PC</span></div><div class="sp"></div>
+  <div class="pill"><span id="estTxt">Conectando…</span><span class="dot" id="dot"></span></div>
+</header>
+
+<div id="fuera"></div>
+
+<main id="app" style="display:none">
+  <!-- INICIO -->
+  <section id="s-inicio" class="on">
+    <div class="g g3">
+      <div class="c"><small>Consumo</small><b id="w">–</b></div>
+      <div class="c"><small>Luz hoy</small><b id="eur">–</b></div>
+      <div class="c"><small>Escritorio</small><b id="esc">–</b></div>
+      <div class="c"><small>CPU</small><b id="cpu">–</b></div>
+      <div class="c"><small>RAM</small><b id="ram">–</b></div>
+      <div class="c"><small>Batería</small><b id="bat">–</b></div>
+    </div>
+    <p class="nota" id="inact"></p>
+    <h2>Abrir en el PC</h2>
+    <div class="g">
+      <button class="b" onclick="abrir('panel')">🖥️ Big Picture<span class="e" id="o-mshta"></span></button>
+      <button class="b" onclick="abrir('claude')">✳️ Claude<span class="e" id="o-claude"></span></button>
+      <button class="b" onclick="abrir('angelcut')">🎬 AngelCut<span class="e" id="o-AngelCut"></span></button>
+      <button class="b" onclick="abrir('capcut')">✂️ CapCut<span class="e" id="o-CapCut"></span></button>
+      <button class="b" onclick="abrir('chrome')">🌐 Chrome<span class="e" id="o-chrome"></span></button>
+      <button class="b" onclick="abrir('emulador')">📱 Móvil TAF<span class="e" id="o-emulador"></span></button>
+    </div>
+    <h2>PC de trabajo</h2>
+    <div class="g">
+      <button class="b cen" onclick="escritorio(2)">Ir al Escritorio 2</button>
+      <button class="b cen" onclick="escritorio(1)">Volver al 1</button>
+    </div>
+    <div style="height:8px"></div>
+    <button class="b cen" onclick="bloquear()">🔒 Bloquear el PC</button>
+    <p class="nota">Los botones abren la herramienta en el escritorio que se vea en el PC. Para trabajar, primero «Ir al Escritorio 2».</p>
+  </section>
+
+  <!-- PANTALLA -->
+  <section id="s-pantalla">
+    <div class="barra">
+      <button class="b sel" data-m="izq" onclick="modo(this)">👆 Clic</button>
+      <button class="b" data-m="doble" onclick="modo(this)">Doble</button>
+      <button class="b" data-m="der" onclick="modo(this)">Derecho</button>
+      <button class="b" onclick="zoom()">🔍</button>
+    </div>
+    <div class="pant" id="pant"><div class="vacio">Cargando la pantalla…</div></div>
+    <div class="barra">
+      <label class="chk"><input type="checkbox" id="vivo" checked onchange="if(this.checked)pantalla()"> En directo</label>
+      <button class="b" onclick="rueda(3)">▲ Subir</button>
+      <button class="b" onclick="rueda(-3)">▼ Bajar</button>
+      <button class="b" onclick="pantalla()">⟳</button>
+    </div>
+    <div class="row" style="margin:8px 0">
+      <input type="text" id="txt" placeholder="Escribir en el PC…" enterkeyhint="send" onkeydown="if(event.key==='Enter'){escribir();}">
+      <button class="b rojo" style="flex:0 0 90px" onclick="escribir()">Enviar</button>
+    </div>
+    <div class="g g4">
+      <button class="b cen" onclick="tecla('enter')">Enter</button>
+      <button class="b cen" onclick="tecla('borrar')">⌫</button>
+      <button class="b cen" onclick="tecla('esc')">Esc</button>
+      <button class="b cen" onclick="tecla('tab')">Tab</button>
+      <button class="b cen" onclick="tecla('arriba')">↑</button>
+      <button class="b cen" onclick="tecla('abajo')">↓</button>
+      <button class="b cen" onclick="tecla('izq')">←</button>
+      <button class="b cen" onclick="tecla('der')">→</button>
+      <button class="b cen" onclick="tecla('copiar')">Copiar</button>
+      <button class="b cen" onclick="tecla('pegar')">Pegar</button>
+      <button class="b cen" onclick="tecla('deshacer')">Deshacer</button>
+      <button class="b cen" onclick="tecla('alttab')">Alt+Tab</button>
+      <button class="b cen" onclick="tecla('win')">Inicio</button>
+      <button class="b cen" onclick="tecla('f5')">F5</button>
+      <button class="b cen" onclick="tecla('guardar')">Guardar</button>
+      <button class="b cen" onclick="if(confirm('¿Cerrar la ventana que está delante en el PC?'))tecla('cerrar')">Cerrar ✕</button>
+    </div>
+  </section>
+
+  <!-- MÓVIL TAF -->
+  <section id="s-movil">
+    <div class="pant movil" id="mpant"><div class="vacio">Cargando el Móvil TAF…</div></div>
+    <div class="barra">
+      <button class="b" onclick="morden('anterior')">⬇ Anterior</button>
+      <button class="b" onclick="morden('siguiente')">⬆ Siguiente</button>
+    </div>
+    <div class="g g4">
+      <button class="b cen" onclick="morden('atras')">◀ Atrás</button>
+      <button class="b cen" onclick="morden('inicio')">● Inicio</button>
+      <button class="b cen" onclick="morden('ig')">Insta</button>
+      <button class="b cen" onclick="morden('tiktok')">TikTok</button>
+    </div>
+    <div class="barra"><label class="chk"><input type="checkbox" id="mvivo" checked onchange="if(this.checked)movil()"> En directo</label>
+      <button class="b" onclick="abrir('emulador')">Encender Móvil TAF</button></div>
+    <p class="nota">Toca la imagen para tocar en el móvil. «Siguiente» pasa al siguiente reel.</p>
+  </section>
+
+  <!-- IDEAS -->
+  <section id="s-ideas">
+    <h2>Pendientes de Angel</h2>
+    <div class="lista" id="pend"><div>Cargando…</div></div>
+    <div id="ideas"></div>
+  </section>
+
+  <!-- CLAUDE -->
+  <section id="s-claude">
+    <h2>Mandar a Claude</h2>
+    <textarea id="nota" placeholder="Escribe una idea, un encargo o un recado para Claude…"></textarea>
+    <div class="g" style="margin-top:8px">
+      <button class="b rojo" onclick="guardarNota()">Guardar en el PC</button>
+      <button class="b cen" onclick="abrirClaude()">Abrir Claude ↗</button>
+    </div>
+    <p class="nota">«Guardar en el PC» lo deja en la bandeja de Claude (Base Claude › Bandeja de Angel). «Abrir Claude» copia el texto y abre el proyecto para pegarlo y que se haga ya.</p>
+    <h2>Pasar archivos al PC</h2>
+    <input type="file" id="arch" multiple style="display:none" onchange="subir(this.files)">
+    <button class="b cen" onclick="document.getElementById('arch').click()">📎 Elegir fotos o vídeos</button>
+    <p class="nota" id="subNota">Llegan a Base Claude › 00 Entrada › Desde el móvil. Máximo unos 95 MB por archivo.</p>
+    <h2>Bandeja</h2>
+    <div class="lista" id="notas"><div>–</div></div>
+  </section>
+</main>
+
+<nav id="nav" style="display:none">
+  <button class="on" data-s="inicio"><i>🏠</i>Inicio</button>
+  <button data-s="pantalla"><i>🖥️</i>Pantalla</button>
+  <button data-s="movil"><i>📱</i>Móvil</button>
+  <button data-s="ideas"><i>💡</i>Ideas</button>
+  <button data-s="claude"><i>✳️</i>Claude</button>
+</nav>
+<div class="msg" id="msg"></div>
+
+<script>
+var PROYECTO = 'https://claude.ai/code/project/chan_011YdcrN1ycE2DK6NzbDrvY1';
+var K = '', URLPC = '', TEMA = '', tab = 'inicio', modoClic = 'izq', cargandoP = false, cargandoM = false, ultP = null, ultM = null;
+function $(i) { return document.getElementById(i); }
+function aviso(t) { var m = $('msg'); m.textContent = t; m.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(function () { m.classList.remove('on'); }, 2200); }
+function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function conectado(si, txt) { $('dot').className = 'dot ' + (si ? 'on' : 'mal'); $('estTxt').textContent = txt || (si ? 'PC conectado' : 'Sin conexión'); }
+
+// Clave: llega una vez en el enlace (#k=...) y se guarda en el móvil
+(function () {
+  var m = location.hash.match(/k=([0-9a-f]{24,})/i);
+  if (m) { localStorage.setItem('tafpc_k', m[1]); history.replaceState(null, '', location.pathname); }
+  K = localStorage.getItem('tafpc_k') || '';
+  URLPC = localStorage.getItem('tafpc_url') || '';
+})();
+
+async function sha(t) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
+
+// Busca la dirección actual del PC (el PC la publica en un tema secreto de ntfy)
+async function buscarPC() {
+  var r = await fetch('https://ntfy.sh/' + TEMA + '/json?poll=1&since=24h', { cache: 'no-store' });
+  var t = await r.text(), url = '';
+  t.split('\n').forEach(function (l) { try { var j = JSON.parse(l); if (j.event === 'message' && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(j.message)) url = j.message; } catch (e) {} });
+  return url;
+}
+
+async function api(ruta, op) {
+  op = op || {};
+  var h = { 'X-Clave': K };
+  for (var intento = 0; intento < 2; intento++) {
+    if (!URLPC) { URLPC = await buscarPC(); if (URLPC) localStorage.setItem('tafpc_url', URLPC); }
+    if (!URLPC) throw new Error('nopc');
+    try {
+      var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, op.tiempo || 15000);
+      var r = await fetch(URLPC + ruta, { method: op.metodo || 'GET', headers: h, body: op.cuerpo, cache: 'no-store', signal: ctl.signal });
+      clearTimeout(to);
+      if (r.status === 401) throw new Error('clave');
+      if (r.status === 530 || r.status === 502 || r.status === 404 && !(r.headers.get('content-type') || '').match(/json/)) throw new Error('red');
+      return r;
+    } catch (e) {
+      if (e.message === 'clave') throw e;
+      if (intento === 0) { var nueva = await buscarPC().catch(function () { return ''; }); if (nueva && nueva !== URLPC) { URLPC = nueva; localStorage.setItem('tafpc_url', nueva); continue; } }
+      throw new Error('red');
+    }
+  }
+}
+async function post(ruta, cuerpo) { var r = await api(ruta, { metodo: 'POST', cuerpo: cuerpo }); return r.json(); }
+function fallo(e) {
+  if (e.message === 'clave') { conectado(false, 'Clave incorrecta'); aviso('La clave no vale: vuelve a abrir el enlace de instalación'); }
+  else if (e.message === 'nopc') { conectado(false, 'PC apagado'); aviso('El PC no está encendido o no tiene internet'); }
+  else { conectado(false, 'Sin conexión'); }
+}
+
+async function estado() {
+  try {
+    var j = await (await api('/api/estado')).json();
+    conectado(true, 'PC · ' + j.hora);
+    $('w').textContent = (j.w || '–').replace(' aprox.', '');
+    $('eur').textContent = (j.hoyEur != null ? j.hoyEur.toFixed(2).replace('.', ',') + ' €' : '–');
+    $('esc').textContent = j.escritorio; $('cpu').textContent = (j.cpu != null ? j.cpu + ' %' : '–');
+    $('ram').textContent = (j.ram != null ? j.ram + ' %' : '–'); $('bat').textContent = (j.bat != null && j.bat !== '' ? j.bat + ' %' : 'Enchufe');
+    var s = j.inactivo, t = s < 60 ? 'ahora mismo' : s < 3600 ? 'hace ' + Math.round(s / 60) + ' min' : 'hace ' + Math.round(s / 3600) + ' h';
+    $('inact').textContent = 'Último uso del teclado o ratón en el PC: ' + t + '.';
+    Object.keys(j.abiertos || {}).forEach(function (k) { var e = $('o-' + k); if (e) e.className = 'e' + (j.abiertos[k] ? ' on' : ''); });
+  } catch (e) { fallo(e); }
+}
+
+async function abrir(a) { try { await post('/api/abrir?a=' + a); aviso('Abriendo en el PC…'); setTimeout(estado, 3500); } catch (e) { fallo(e); } }
+async function escritorio(n) { try { var j = await post('/api/escritorio?n=' + n); aviso('Escritorio ' + j.escritorio); estado(); if (tab === 'pantalla') pantalla(); } catch (e) { fallo(e); } }
+async function bloquear() { if (!confirm('¿Bloquear el PC? Para volver a usarlo habrá que poner el PIN en el propio PC.')) return; try { await post('/api/bloquear'); aviso('PC bloqueado'); } catch (e) { fallo(e); } }
+
+// Pantalla en directo
+async function pantalla() {
+  if (cargandoP || tab !== 'pantalla' || document.hidden) return; cargandoP = true;
+  try {
+    var r = await api('/api/pantalla?w=' + Math.min(1600, Math.round(screen.width * (devicePixelRatio || 2) * ($('pant').classList.contains('zoom') ? 1.6 : 1))) + '&q=55');
+    if (!(r.headers.get('content-type') || '').match(/image/)) { var j = await r.json(); $('pant').innerHTML = '<div class="vacio">' + (j.error || 'No se ve la pantalla') + '</div>'; }
+    else {
+      var u = URL.createObjectURL(await r.blob()), img = $('pant').querySelector('img');
+      if (!img) { $('pant').innerHTML = ''; img = document.createElement('img'); img.onclick = clicPant; $('pant').appendChild(img); }
+      img.src = u; if (ultP) URL.revokeObjectURL(ultP); ultP = u; conectado(true);
+    }
+  } catch (e) { fallo(e); }
+  cargandoP = false;
+  if ($('vivo').checked && tab === 'pantalla') setTimeout(pantalla, 600);
+}
+function rel(ev, img) { var b = img.getBoundingClientRect(); return { x: ((ev.clientX - b.left) / b.width).toFixed(4), y: ((ev.clientY - b.top) / b.height).toFixed(4) }; }
+async function clicPant(ev) { var p = rel(ev, ev.target); try { await post('/api/clic?x=' + p.x + '&y=' + p.y + '&b=' + modoClic); if (!$('vivo').checked) setTimeout(pantalla, 400); } catch (e) { fallo(e); } }
+function modo(b) { document.querySelectorAll('[data-m]').forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); modoClic = b.dataset.m; }
+function zoom() { $('pant').classList.toggle('zoom'); }
+async function rueda(d) { try { await post('/api/rueda?d=' + d); } catch (e) { fallo(e); } }
+async function tecla(k) { try { await post('/api/tecla?k=' + k); } catch (e) { fallo(e); } }
+async function escribir() { var t = $('txt').value; if (!t) return; try { await post('/api/escribir', t); $('txt').value = ''; aviso('Escrito en el PC'); } catch (e) { fallo(e); } }
+
+// Móvil TAF
+async function movil() {
+  if (cargandoM || tab !== 'movil' || document.hidden) return; cargandoM = true;
+  try {
+    var r = await api('/api/movil');
+    if (!(r.headers.get('content-type') || '').match(/image/)) { var j = await r.json(); $('mpant').innerHTML = '<div class="vacio">' + (j.error || 'No se ve el móvil') + '</div>'; }
+    else {
+      var u = URL.createObjectURL(await r.blob()), img = $('mpant').querySelector('img');
+      if (!img) { $('mpant').innerHTML = ''; img = document.createElement('img'); img.onclick = async function (ev) { var p = rel(ev, img); try { await post('/api/movil/orden?a=toque&x=' + p.x + '&y=' + p.y); } catch (e) { fallo(e); } }; $('mpant').appendChild(img); }
+      img.src = u; if (ultM) URL.revokeObjectURL(ultM); ultM = u;
+    }
+  } catch (e) { fallo(e); }
+  cargandoM = false;
+  if ($('mvivo').checked && tab === 'movil') setTimeout(movil, 900);
+}
+async function morden(a) { try { await post('/api/movil/orden?a=' + a); } catch (e) { fallo(e); } }
+
+// Ideas y pendientes
+function esc(t) { return t.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+async function ideas() {
+  try {
+    var j = await (await api('/api/ideas')).json();
+    var p = (j.pendientes || '').split(/\r?\n/).map(function (l) { return l.replace(/^[•\-\s]+/, '').trim(); }).filter(Boolean);
+    $('pend').innerHTML = p.length ? p.map(function (l) { return '<div>• ' + esc(l) + '</div>'; }).join('') : '<div>Nada pendiente 🎉</div>';
+    var h = '', abierta = false;
+    (j.ideas || '').replace(/^﻿/, '').split(/\r?\n/).forEach(function (l) {
+      if (/^##\s+/.test(l)) { if (abierta) h += '</div>'; h += '<h2>' + esc(l.replace(/^##\s+/, '')) + '</h2><div class="lista">'; abierta = true; }
+      else if (/^\s*-\s+/.test(l) && abierta) h += '<div>' + esc(l.replace(/^\s*-\s+/, '')) + '</div>';
+    });
+    if (abierta) h += '</div>';
+    $('ideas').innerHTML = h || '<p class="nota">Todavía no hay ideas.</p>';
+  } catch (e) { fallo(e); }
+}
+
+// Claude
+function pintarNotas(t) {
+  var l = (t || '').split(/\r?\n/).filter(function (x) { return /^- /.test(x); }).reverse().slice(0, 30);
+  $('notas').innerHTML = l.length ? l.map(function (x) { return '<div>' + esc(x.slice(2)) + '</div>'; }).join('') : '<div>Vacía</div>';
+}
+async function notas() { try { pintarNotas((await (await api('/api/notas')).json()).notas); } catch (e) { fallo(e); } }
+async function guardarNota() { var t = $('nota').value.trim(); if (!t) return aviso('Escribe algo primero'); try { var j = await post('/api/notas', t); $('nota').value = ''; pintarNotas(j.notas); aviso('Guardado en el PC ✓'); } catch (e) { fallo(e); } }
+function abrirClaude() { var t = $('nota').value.trim(); if (t && navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {}); window.open(PROYECTO, '_blank'); }
+async function subir(fs) {
+  for (var i = 0; i < fs.length; i++) {
+    var f = fs[i]; if (f.size > 95 * 1024 * 1024) { aviso(f.name + ': demasiado grande (máx. 95 MB)'); continue; }
+    $('subNota').textContent = 'Subiendo ' + f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)…';
+    try { await api('/api/subir?n=' + encodeURIComponent(f.name), { metodo: 'POST', cuerpo: f, tiempo: 600000 }); aviso(f.name + ' ✓ en el PC'); } catch (e) { fallo(e); }
+  }
+  $('subNota').textContent = 'Listo. Está en Base Claude › 00 Entrada › Desde el móvil.'; $('arch').value = '';
+}
+
+// Navegación
+function ir(s) {
+  tab = s;
+  document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); });
+  document.querySelectorAll('section').forEach(function (x) { x.classList.toggle('on', x.id === 's-' + s); });
+  if (s === 'inicio') estado(); if (s === 'pantalla') pantalla(); if (s === 'movil') movil(); if (s === 'ideas') ideas(); if (s === 'claude') notas();
+}
+document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { ir(b.dataset.s); }; });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) ir(tab); });
+setInterval(function () { if (tab === 'inicio' && !document.hidden) estado(); }, 10000);
+
+(async function () {
+  if (!K) {
+    $('fuera').style.display = 'block';
+    $('fuera').innerHTML = '<b>Falta la clave</b>Abre en este móvil el enlace de instalación que te mandó Claude (lleva la clave) y luego añádela a la pantalla de inicio.';
+    conectado(false, 'Sin clave'); return;
+  }
+  TEMA = 'tafpc-' + (await sha('taf-pc|' + K)).slice(0, 24);
+  $('app').style.display = 'block'; $('nav').style.display = 'flex';
+  ir('inicio');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
