@@ -216,6 +216,7 @@ function conectado(si, txt) { $('dot').className = 'dot ' + (si ? 'on' : 'mal');
   if (m) { localStorage.setItem('tafpc_k', m[1]); history.replaceState(null, '', location.pathname); }
   K = localStorage.getItem('tafpc_k') || '';
   URLPC = localStorage.getItem('tafpc_url') || '';
+  if (URLPC) { var l = document.createElement('link'); l.rel = 'preconnect'; l.href = URLPC; document.head.appendChild(l); }
 })();
 
 async function sha(t) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
@@ -255,9 +256,7 @@ function fallo(e) {
   else { conectado(false, 'Sin conexión'); }
 }
 
-async function estado() {
-  try {
-    var j = await (await api('/api/estado')).json();
+function pintarEstado(j) {
     conectado(true, 'PC · ' + j.hora);
     $('w').textContent = (j.w || '–').replace(' aprox.', '');
     $('eur').textContent = (j.hoyEur != null ? j.hoyEur.toFixed(2).replace('.', ',') + ' €' : '–');
@@ -266,32 +265,39 @@ async function estado() {
     var s = j.inactivo, t = s < 60 ? 'ahora mismo' : s < 3600 ? 'hace ' + Math.round(s / 60) + ' min' : 'hace ' + Math.round(s / 3600) + ' h';
     $('inact').textContent = 'Último uso del teclado o ratón en el PC: ' + t + '.';
     Object.keys(j.abiertos || {}).forEach(function (k) { var e = $('o-' + k); if (e) e.className = 'e' + (j.abiertos[k] ? ' on' : ''); });
-  } catch (e) { fallo(e); }
+}
+async function estado() {
+  try { var j = await (await api('/api/estado')).json(); pintarEstado(j); localStorage.setItem('tafpc_est', JSON.stringify(j)); } catch (e) { fallo(e); }
 }
 
 async function abrir(a) { try { await post('/api/abrir?a=' + a); aviso('Abriendo en el PC…'); setTimeout(estado, 3500); } catch (e) { fallo(e); } }
 async function escritorio(n) { try { var j = await post('/api/escritorio?n=' + n); aviso('Escritorio ' + j.escritorio); estado(); if (tab === 'pantalla') pantalla(); } catch (e) { fallo(e); } }
 async function bloquear() { if (!confirm('¿Bloquear el PC? Para volver a usarlo habrá que poner el PIN en el propio PC.')) return; try { await post('/api/bloquear'); aviso('PC bloqueado'); } catch (e) { fallo(e); } }
 
-// Pantalla en directo
+// Pantalla en directo: solo baja la imagen si ha cambiado (el PC responde 204 si es igual)
+var hashP = '';
 async function pantalla() {
   if (cargandoP || tab !== 'pantalla' || document.hidden) return; cargandoP = true;
+  var espera = 120;
   try {
-    var r = await api('/api/pantalla?w=' + Math.min(1600, Math.round(screen.width * (devicePixelRatio || 2) * ($('pant').classList.contains('zoom') ? 1.6 : 1))) + '&q=55');
-    if (!(r.headers.get('content-type') || '').match(/image/)) { var j = await r.json(); $('pant').innerHTML = '<div class="vacio">' + (j.error || 'No se ve la pantalla') + '</div>'; }
+    var w = Math.min(1500, Math.round(screen.width * Math.min(devicePixelRatio || 2, 3) * ($('pant').classList.contains('zoom') ? 1.5 : 1)));
+    var r = await api('/api/pantalla?w=' + w + '&q=50&h=' + hashP);
+    if (r.status === 204) { espera = 250; }
+    else if (!(r.headers.get('content-type') || '').match(/image/)) { var j = await r.json(); $('pant').innerHTML = '<div class="vacio">' + (j.error || 'No se ve la pantalla') + '</div>'; hashP = ''; espera = 2000; }
     else {
+      hashP = r.headers.get('X-H') || '';
       var u = URL.createObjectURL(await r.blob()), img = $('pant').querySelector('img');
       if (!img) { $('pant').innerHTML = ''; img = document.createElement('img'); img.onclick = clicPant; $('pant').appendChild(img); }
       img.src = u; if (ultP) URL.revokeObjectURL(ultP); ultP = u; conectado(true);
     }
-  } catch (e) { fallo(e); }
+  } catch (e) { fallo(e); espera = 2000; }
   cargandoP = false;
-  if ($('vivo').checked && tab === 'pantalla') setTimeout(pantalla, 600);
+  if ($('vivo').checked && tab === 'pantalla') setTimeout(pantalla, espera);
 }
 function rel(ev, img) { var b = img.getBoundingClientRect(); return { x: ((ev.clientX - b.left) / b.width).toFixed(4), y: ((ev.clientY - b.top) / b.height).toFixed(4) }; }
 async function clicPant(ev) { var p = rel(ev, ev.target); try { await post('/api/clic?x=' + p.x + '&y=' + p.y + '&b=' + modoClic); if (!$('vivo').checked) setTimeout(pantalla, 400); } catch (e) { fallo(e); } }
 function modo(b) { document.querySelectorAll('[data-m]').forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); modoClic = b.dataset.m; }
-function zoom() { $('pant').classList.toggle('zoom'); }
+function zoom() { $('pant').classList.toggle('zoom'); hashP = ''; }
 async function rueda(d) { try { await post('/api/rueda?d=' + d); } catch (e) { fallo(e); } }
 async function tecla(k) { try { await post('/api/tecla?k=' + k); } catch (e) { fallo(e); } }
 async function escribir() { var t = $('txt').value; if (!t) return; try { await post('/api/escribir', t); $('txt').value = ''; aviso('Escrito en el PC'); } catch (e) { fallo(e); } }
@@ -309,7 +315,7 @@ async function movil() {
     }
   } catch (e) { fallo(e); }
   cargandoM = false;
-  if ($('mvivo').checked && tab === 'movil') setTimeout(movil, 900);
+  if ($('mvivo').checked && tab === 'movil') setTimeout(movil, 250);
 }
 async function morden(a) { try { await post('/api/movil/orden?a=' + a); } catch (e) { fallo(e); } }
 
@@ -389,6 +395,7 @@ setInterval(function () { if (tab === 'inicio' && !document.hidden) estado(); },
   }
   TEMA = 'tafpc-' + (await sha('taf-pc|' + K)).slice(0, 24);
   $('app').style.display = 'block'; $('nav').style.display = 'flex';
+  try { var ce = JSON.parse(localStorage.getItem('tafpc_est') || 'null'); if (ce) { pintarEstado(ce); conectado(false, 'Conectando…'); $('dot').className = 'dot'; } } catch (e) {}
   ir('inicio');
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
