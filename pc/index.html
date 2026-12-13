@@ -266,7 +266,7 @@ function pintarEstado(j) {
     $('w').textContent = (j.w || '–').replace(' aprox.', '');
     $('eur').textContent = (j.hoyEur != null ? j.hoyEur.toFixed(2).replace('.', ',') + ' €' : '–');
     $('esc').textContent = j.escritorio; $('cpu').textContent = (j.cpu != null ? j.cpu + ' %' : '–');
-    $('ram').textContent = (j.ram != null ? j.ram + ' %' : '–'); $('bat').textContent = (j.bat != null && j.bat !== '' ? j.bat + ' %' : 'Enchufe');
+    $('ram').textContent = (j.ram != null ? j.ram + ' %' : '–'); $('bat').textContent = (j.bat != null && j.bat !== '' ? j.bat + ' %' + (j.enchufe ? ' ⚡' : '') : 'Enchufe');
     var s = j.inactivo, t = s < 60 ? 'ahora mismo' : s < 3600 ? 'hace ' + Math.round(s / 60) + ' min' : 'hace ' + Math.round(s / 3600) + ' h';
     $('inact').textContent = 'Último uso del teclado o ratón en el PC: ' + t + '.';
     Object.keys(j.abiertos || {}).forEach(function (k) { var e = $('o-' + k); if (e) e.className = 'e' + (j.abiertos[k] ? ' on' : ''); });
@@ -390,7 +390,8 @@ function ir(s) {
 }
 document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { ir(b.dataset.s); }; });
 document.addEventListener('visibilitychange', function () { if (!document.hidden) ir(tab); });
-setInterval(function () { if (tab === 'inicio' && !document.hidden) estado(); }, 10000);
+var cargandoE = false;
+setInterval(async function () { if (tab !== 'inicio' || document.hidden || cargandoE) return; cargandoE = true; await estado(); cargandoE = false; }, 1500);
 
 (async function () {
   if (!K) {
