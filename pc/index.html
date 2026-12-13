@@ -59,6 +59,14 @@
   #fuera { display:none; padding:40px 20px; text-align:center; color:var(--mut); line-height:1.5; }
   #fuera b { color:var(--txt); font-size:18px; display:block; margin-bottom:8px; }
   label.chk { display:flex; align-items:center; gap:6px; font-size:13.5px; color:var(--mut); flex:0 0 auto; }
+  .pi { display:flex; gap:10px; align-items:flex-start; }
+  .pi .pt { flex:1; } .pi small { display:block; color:var(--mut); font-size:12px; margin-top:3px; }
+  .pi a { display:inline-block; color:var(--red); font-size:12.5px; margin-top:4px; text-decoration:none; font-weight:600; }
+  .pi .ok { flex:0 0 38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--card2); color:var(--ok); font-size:17px; }
+  .pi .ok:active { background:#0f2a1a; }
+  .pi.hz .pt { color:var(--mut); text-decoration:line-through; } .pi.hz .ok { color:var(--mut); }
+  .num { display:inline-block; min-width:22px; height:22px; line-height:22px; text-align:center; border-radius:11px; background:var(--red); color:#fff; font-size:12px; margin-right:8px; }
+  .vir { display:block; font-size:12px; color:var(--amb); margin-bottom:3px; font-weight:700; }
 </style>
 </head>
 <body>
@@ -157,10 +165,13 @@
     <p class="nota">Toca la imagen para tocar en el móvil. «Siguiente» pasa al siguiente reel.</p>
   </section>
 
-  <!-- IDEAS -->
+  <!-- PENDIENTES -->
   <section id="s-ideas">
-    <h2>Pendientes de Angel</h2>
-    <div class="lista" id="pend"><div>Cargando…</div></div>
+    <p class="nota" id="pAct"></p>
+    <div id="tareas"><div class="lista"><div>Cargando…</div></div></div>
+    <h2>Contenido por viralidad</h2>
+    <div id="cont"></div>
+    <div id="hechas"></div>
     <div id="ideas"></div>
   </section>
 
@@ -186,7 +197,7 @@
   <button class="on" data-s="inicio"><i>🏠</i>Inicio</button>
   <button data-s="pantalla"><i>🖥️</i>Pantalla</button>
   <button data-s="movil"><i>📱</i>Móvil</button>
-  <button data-s="ideas"><i>💡</i>Ideas</button>
+  <button data-s="ideas"><i>📋</i>Pendientes</button>
   <button data-s="claude"><i>✳️</i>Claude</button>
 </nav>
 <div class="msg" id="msg"></div>
@@ -302,20 +313,43 @@ async function movil() {
 }
 async function morden(a) { try { await post('/api/movil/orden?a=' + a); } catch (e) { fallo(e); } }
 
-// Ideas y pendientes
-function esc(t) { return t.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+// Pendientes de Angel (ordenados por importancia) y contenido (por viralidad)
+function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fila(x, cont) {
+  var h = '<div class="pi" data-id="' + esc(x.id) + '"><div class="pt">';
+  if (cont) h += '<span class="vir">' + '🔥'.repeat(Math.max(1, Math.round(x.viral / 3.4))) + ' ' + x.viral + '/10</span>';
+  h += esc(x.texto) + (x.ref ? '<small>Ref.: ' + esc(x.ref) + '</small>' : '') + (x.hilo ? '<a href="' + esc(x.hilo) + '" target="_blank">Abrir hilo ↗</a>' : '') + '</div>';
+  h += '<button class="ok" onclick="hecho(\'' + esc(x.id) + '\',0)">✓</button></div>';
+  return h;
+}
+function pintarLista(txt) {
+  var d; try { d = JSON.parse((txt || '').replace(/^\uFEFF/, '')); } catch (e) { d = null; }
+  if (!d) { $('tareas').innerHTML = '<div class="lista"><div>Sin lista todavía</div></div>'; return; }
+  $('pAct').textContent = 'Actualizado ' + (d.actualizado || '') + '. Toca ✓ cuando lo hayas hecho.';
+  var grupos = [], h = '', abiertas = (d.tareas || []).filter(function (x) { return !x.hecho; });
+  abiertas.forEach(function (x) { if (grupos.indexOf(x.grupo) < 0) grupos.push(x.grupo); });
+  var n = 0;
+  grupos.forEach(function (g) { h += '<h2>' + esc(g) + '</h2><div class="lista">'; abiertas.filter(function (x) { return x.grupo === g; }).forEach(function (x) { n++; h += fila(x).replace('<div class="pt">', '<div class="pt"><b class="num">' + n + '</b>'); }); h += '</div>'; });
+  $('tareas').innerHTML = h || '<div class="lista"><div>Nada pendiente 🎉</div></div>';
+  var c = (d.contenido || []).filter(function (x) { return !x.hecho; }).sort(function (a, b) { return b.viral - a.viral; });
+  $('cont').innerHTML = c.length ? '<div class="lista">' + c.map(function (x) { return fila(x, 1); }).join('') + '</div>' : '<div class="lista"><div>Sin ideas pendientes</div></div>';
+  var hz = (d.tareas || []).concat(d.contenido || []).filter(function (x) { return x.hecho; });
+  $('hechas').innerHTML = hz.length ? '<h2>Hecho</h2><div class="lista">' + hz.map(function (x) { return '<div class="pi hz"><div class="pt">' + esc(x.texto) + '<small>' + esc(x.hecho) + '</small></div><button class="ok" onclick="hecho(\'' + esc(x.id) + '\',1)">↺</button></div>'; }).join('') + '</div>' : '';
+}
+async function hecho(id, quitar) {
+  try { var j = await post('/api/hecho?id=' + encodeURIComponent(id) + (quitar ? '&quitar=1' : '')); pintarLista(j.lista); aviso(quitar ? 'Vuelve a pendientes' : 'Hecho ✓'); } catch (e) { fallo(e); }
+}
 async function ideas() {
   try {
     var j = await (await api('/api/ideas')).json();
-    var p = (j.pendientes || '').split(/\r?\n/).map(function (l) { return l.replace(/^[•\-\s]+/, '').trim(); }).filter(Boolean);
-    $('pend').innerHTML = p.length ? p.map(function (l) { return '<div>• ' + esc(l) + '</div>'; }).join('') : '<div>Nada pendiente 🎉</div>';
+    pintarLista(j.lista);
     var h = '', abierta = false;
-    (j.ideas || '').replace(/^﻿/, '').split(/\r?\n/).forEach(function (l) {
-      if (/^##\s+/.test(l)) { if (abierta) h += '</div>'; h += '<h2>' + esc(l.replace(/^##\s+/, '')) + '</h2><div class="lista">'; abierta = true; }
+    (j.ideas || '').replace(/^\uFEFF/, '').split(/\r?\n/).forEach(function (l) {
+      if (/^##\s+/.test(l)) { if (abierta) h += '</div>'; h += '<h2>Ideas · ' + esc(l.replace(/^##\s+/, '')) + '</h2><div class="lista">'; abierta = true; }
       else if (/^\s*-\s+/.test(l) && abierta) h += '<div>' + esc(l.replace(/^\s*-\s+/, '')) + '</div>';
     });
     if (abierta) h += '</div>';
-    $('ideas').innerHTML = h || '<p class="nota">Todavía no hay ideas.</p>';
+    $('ideas').innerHTML = h;
   } catch (e) { fallo(e); }
 }
 
