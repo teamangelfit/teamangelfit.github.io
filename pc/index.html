@@ -213,12 +213,17 @@ function conectado(si, txt) { $('dot').className = 'dot ' + (si ? 'on' : 'mal');
 // Clave: llega una vez en el enlace (#k=...) y se guarda en el móvil
 (function () {
   var m = location.hash.match(/k=([0-9a-f]{24,})/i);
-  if (m) { localStorage.setItem('tafpc_k', m[1]); history.replaceState(null, '', location.pathname); }
+  // La clave se queda en la dirección (#k=…): así «Añadir a pantalla de inicio» la guarda en el icono (en iPhone la app instalada no comparte datos con Safari)
+  if (m) localStorage.setItem('tafpc_k', m[1]);
   K = localStorage.getItem('tafpc_k') || '';
   URLPC = localStorage.getItem('tafpc_url') || '';
   if (URLPC) { var l = document.createElement('link'); l.rel = 'preconnect'; l.href = URLPC; document.head.appendChild(l); }
 })();
 
+function ponerClave() {
+  var m = ($('kIn').value || '').match(/[0-9a-f]{24,}/i); if (!m) { aviso('Esa clave no es válida'); return; }
+  localStorage.setItem('tafpc_k', m[0]); location.replace(location.pathname + '#k=' + m[0]); location.reload();
+}
 async function sha(t) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
 
 // Busca la dirección actual del PC (el PC la publica en un tema secreto de ntfy)
@@ -390,7 +395,7 @@ setInterval(function () { if (tab === 'inicio' && !document.hidden) estado(); },
 (async function () {
   if (!K) {
     $('fuera').style.display = 'block';
-    $('fuera').innerHTML = '<b>Falta la clave</b>Abre en este móvil el enlace de instalación que te mandó Claude (lleva la clave) y luego añádela a la pantalla de inicio.';
+    $('fuera').innerHTML = '<b>Falta la clave</b>Pega aquí la clave que te mandó Claude (o abre su enlace en Safari):<div style="margin:16px auto 0;max-width:340px"><input type="text" id="kIn" placeholder="Clave" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-align:center;margin-bottom:10px"><button class="b rojo" onclick="ponerClave()">Entrar</button></div>';
     conectado(false, 'Sin clave'); return;
   }
   TEMA = 'tafpc-' + (await sha('taf-pc|' + K)).slice(0, 24);

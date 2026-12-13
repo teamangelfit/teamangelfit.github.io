@@ -1,8 +1,6 @@
 {
   "name": "Control PC",
   "short_name": "Control PC",
-  "id": "/pc/",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0d0d0d",
