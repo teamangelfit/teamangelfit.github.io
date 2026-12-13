@@ -47,13 +47,13 @@
   .barra { display:flex; gap:6px; margin:8px 0; flex-wrap:wrap; }
   .barra .b { width:auto; flex:1 1 auto; text-align:center; padding:10px 8px; font-size:13.5px; }
   .barra .b.sel { border-color:var(--red); background:#2a0d0f; }
-  .movil { max-width:300px; margin:0 auto; border-radius:22px; }
+  .movil { max-width:min(250px, 62vw); margin:0 auto; border-radius:22px; }
   input[type=text], textarea { width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:16px; font-family:inherit; }
   textarea { min-height:110px; resize:vertical; }
   .row { display:flex; gap:8px; align-items:center; } .row > * { flex:1; }
   .nota { color:var(--mut); font-size:12.5px; margin:6px 2px; line-height:1.4; }
   .lista { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px 14px; }
-  .lista div { padding:10px 0; border-bottom:1px solid var(--line); font-size:14.5px; line-height:1.4; } .lista div:last-child { border:none; }
+  .lista > div { padding:10px 0; border-bottom:1px solid var(--line); font-size:14.5px; line-height:1.4; } .lista > div:last-child { border:none; }
   .msg { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 84px); transform:translateX(-50%); background:#222; border:1px solid #333; padding:10px 16px; border-radius:20px; font-size:14px; opacity:0; transition:.25s; pointer-events:none; z-index:9; max-width:90%; text-align:center; }
   .msg.on { opacity:1; }
   #fuera { display:none; padding:40px 20px; text-align:center; color:var(--mut); line-height:1.5; }
@@ -61,7 +61,7 @@
   label.chk { display:flex; align-items:center; gap:6px; font-size:13.5px; color:var(--mut); flex:0 0 auto; }
   .pi { display:flex; gap:10px; align-items:flex-start; }
   .pi .pt { flex:1; } .pi small { display:block; color:var(--mut); font-size:12px; margin-top:3px; }
-  .pi a { display:inline-block; color:var(--red); font-size:12.5px; margin-top:4px; text-decoration:none; font-weight:600; }
+  .pi a { display:block; width:fit-content; color:var(--red); font-size:12.5px; margin-top:4px; text-decoration:none; font-weight:600; }
   .pi .ok { flex:0 0 38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--card2); color:var(--ok); font-size:17px; }
   .pi .ok:active { background:#0f2a1a; }
   .pi.hz .pt { color:var(--mut); text-decoration:line-through; } .pi.hz .ok { color:var(--mut); }
