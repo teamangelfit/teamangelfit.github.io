@@ -1,6 +1,6 @@
 {
-  "name": "TAF PC",
-  "short_name": "TAF PC",
+  "name": "Control PC",
+  "short_name": "Control PC",
   "id": "/pc/",
   "start_url": "./",
   "scope": "./",
