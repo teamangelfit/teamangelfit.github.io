@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#151515">
+<title>TAF · Formulario de cliente nuevo</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f2f2f2; color: #151515; }
+  header { background: #151515; color: #fff; padding: 22px 18px 18px; text-align: center; }
+  header b { display: block; font: italic 900 38px/1 system-ui, sans-serif; letter-spacing: -1px; }
+  header i { display: block; width: 64px; height: 4px; background: #e01e1e; margin: 8px auto 10px; }
+  header p { margin: 0; font-size: 14px; color: #ccc; }
+  main { max-width: 560px; margin: 0 auto; padding: 14px 14px 40px; }
+  .card { background: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { margin: 0 0 8px; font-size: 15px; letter-spacing: .5px; text-transform: uppercase; color: #d71920; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
+  label small { font-weight: 400; color: #777; }
+  input, select, textarea { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid #ddd; border-radius: 12px; background: #fffbea; color: inherit; }
+  textarea { min-height: 70px; resize: vertical; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .chips label { margin: 0; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 18px; background: #fff; cursor: pointer; }
+  .chips input { width: auto; margin: 0; accent-color: #d71920; }
+  button { width: 100%; padding: 15px; border: 0; border-radius: 14px; background: #d71920; color: #fff; font: 700 17px system-ui, sans-serif; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  .err { color: #d71920; font-size: 14px; margin: 8px 0 0; min-height: 1em; }
+  .hp { position: absolute; left: -9999px; }
+  #ok { display: none; text-align: center; padding: 40px 18px; }
+  #ok b { font-size: 22px; display: block; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header><b>TAF</b><i></i><p>Formulario para prepararte el plan · 5 minutos</p></header>
+<main>
+<form id="f" novalidate>
+  <div class="card"><h2>Tus datos</h2>
+    <label>Nombre y apellidos *<input name="nombre" required autocomplete="name"></label>
+    <label>WhatsApp <small>(para hablar contigo)</small><input name="tel" inputmode="tel" autocomplete="tel"></label>
+    <div class="two">
+      <label>Sexo *<select name="sexo" required><option value="">Elige</option><option>Hombre</option><option>Mujer</option></select></label>
+      <label>Edad *<input name="edad" inputmode="numeric" required placeholder="años"></label>
+      <label>Altura (cm) *<input name="altura" inputmode="numeric" required placeholder="175"></label>
+      <label>Peso (kg) *<input name="peso" inputmode="decimal" required placeholder="75"></label>
+    </div>
+  </div>
+  <div class="card"><h2>Tu objetivo</h2>
+    <label>¿Qué quieres conseguir? *<select name="objetivo" required><option value="">Elige</option><option>Perder grasa (definir)</option><option>Ganar músculo (volumen)</option><option>Perder grasa y ganar músculo a la vez</option><option>Mantenerme</option><option>Preparar una competición</option></select></label>
+    <label>Cuéntamelo con tus palabras <small>(opcional)</small><textarea name="objetivoTxt" placeholder="Ej.: quiero bajar unos 5 kg para el verano sin perder fuerza"></textarea></label>
+  </div>
+  <div class="card"><h2>Entreno</h2>
+    <label>¿Cuánto tiempo llevas entrenando? *<select name="nivel" required><option value="">Elige</option><option>Menos de 1 año</option><option>Entre 1 y 4 años</option><option>Más de 4 años</option></select></label>
+    <div class="two">
+      <label>Días por semana *<select name="dias" required><option value="">Elige</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label>Tiempo por sesión *<select name="tiempo" required><option value="">Elige</option><option>45 minutos</option><option>1 hora</option><option>1 hora y media</option><option>2 horas</option></select></label>
+    </div>
+    <label>¿A qué hora entrenas? <small>(más o menos)</small><select name="hora"><option value="">Elige</option><option>Entre las 6 y las 8</option><option>Entre las 8 y las 10</option><option>Entre las 10 y las 12</option><option>Entre las 12 y las 14</option><option>Entre las 14 y las 16</option><option>Entre las 16 y las 18</option><option>Entre las 18 y las 20</option><option>Entre las 20 y las 22</option><option>Depende del día</option></select></label>
+    <label>Grupo muscular favorito<input name="grupo" placeholder="Ej.: pierna, espalda, brazos…"></label>
+    <label>Cardio a la semana<input name="cardio" placeholder="Ej.: 2 días de bici 30 min, nada…"></label>
+    <label>Pasos al día <small>(más o menos)</small><select name="pasos"><option value="">Elige</option><option>Menos de 6.000</option><option>6.000-10.000</option><option>10.000-14.000</option><option>Más de 14.000</option></select></label>
+  </div>
+  <div class="card"><h2>Comida</h2>
+    <label>¿Cuántas comidas quieres hacer al día? *<select name="comidas" required><option value="">Elige</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    <label>Alimentos que te gustan<textarea name="gustan" placeholder="Ej.: pollo, arroz, salmón, huevos, avena…"></textarea></label>
+    <label>Alimentos que NO te gustan<textarea name="noGustan" placeholder="Ej.: pescado azul, jamón…"></textarea></label>
+    <label>Intolerancias o alergias<input name="intolerancias" placeholder="Ej.: lactosa, gluten, ninguna"></label>
+  </div>
+  <div class="card"><h2>Lesiones</h2>
+    <label>¿Tienes alguna lesión o molestia? *<select name="lesion" id="lesion" required><option value="">Elige</option><option>No</option><option>Sí</option></select></label>
+    <div id="lesBox" style="display:none">
+      <label>¿Dónde?</label>
+      <div class="chips" id="zonas"></div>
+      <label>Cuéntame qué te pasa<textarea name="lesTxt" placeholder="Ej.: hernia L5-S1, me molesta al hacer peso muerto"></textarea></label>
+    </div>
+  </div>
+  <div class="card"><h2>Algo más</h2>
+    <label>¿Algo que deba saber? <small>(opcional)</small><textarea name="otros"></textarea></label>
+  </div>
+  <input class="hp" name="web" tabindex="-1" autocomplete="off">
+  <button id="btn" type="submit">Enviar</button>
+  <p class="err" id="err"></p>
+</form>
+<div id="ok" class="card"><b>¡Recibido! 💪</b>Gracias. Con esto te preparo el plan y te escribo pronto.</div>
+</main>
+<script>
+  var EXEC = 'https://script.google.com/macros/s/AKfycbwEjy4qlz0JPDYLtE1HdNZItA9YhVeiOAflHp-yIFVRfAL5pV4Rs78R0h8wEH1r3CBRAQ/exec';
+  var ZONAS = ['Cervical', 'Hombro', 'Codo', 'Muñeca', 'Espalda alta', 'Lumbar', 'Cadera', 'Rodilla', 'Tobillo', 'Otra'];
+  var f = document.getElementById('f');
+  document.getElementById('zonas').innerHTML = ZONAS.map(function (z) { return '<label><input type="checkbox" name="lesZonas" value="' + z + '">' + z + '</label>'; }).join('');
+  document.getElementById('lesion').addEventListener('change', function () { document.getElementById('lesBox').style.display = this.value === 'Sí' ? 'block' : 'none'; });
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = document.getElementById('err'), btn = document.getElementById('btn'), d = {}, falta = [];
+    Array.prototype.forEach.call(f.elements, function (el) {
+      if (!el.name || el.name === 'web') return;
+      if (el.type === 'checkbox') { if (el.checked) d[el.name] = (d[el.name] ? d[el.name] + ', ' : '') + el.value; return; }
+      var v = String(el.value || '').trim(); if (v) d[el.name] = v;
+      if (el.required && !v) falta.push((el.closest('label') ? el.closest('label').firstChild.textContent : el.name).replace('*', '').trim());
+    });
+    if (falta.length) { err.textContent = 'Te falta: ' + falta.join(', '); return; }
+    if (!/^\d{2,3}$/.test(d.edad) || !/^\d{3}$/.test(d.altura) || !/^\d{2,3}([.,]\d)?$/.test(d.peso)) { err.textContent = 'Revisa edad, altura (en cm, p. ej. 175) y peso (en kg, p. ej. 75).'; return; }
+    err.textContent = ''; btn.disabled = true; btn.textContent = 'Enviando…';
+    var body = JSON.stringify({ app: 'form', web: f.web.value, d: d });
+    var fin = function () { f.style.display = 'none'; document.getElementById('ok').style.display = 'block'; window.scrollTo(0, 0); };
+    var fallo = function () { btn.disabled = false; btn.textContent = 'Enviar'; err.textContent = 'No se ha podido enviar. Revisa la conexión e inténtalo otra vez.'; };
+    fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r && r.ok) fin(); else { fallo(); if (r && r.err) err.textContent = r.err; } })
+      .catch(function () { fetch(EXEC, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body }).then(fin, fallo); });
+  });
+</script>
+</body>
+</html>
