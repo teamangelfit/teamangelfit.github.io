@@ -191,7 +191,7 @@
     <input type="text" id="supOtro" placeholder="Nombre del producto (p. ej. Kéfir +Proteínas)">
     <div class="g" style="margin:8px 0"><button class="b cen" onclick="supFoto(-1,'frente')">📷 Foto de frente</button><button class="b cen" onclick="supFoto(-1,'etiqueta')">📷 Foto de la etiqueta</button></div>
     <p class="nota">Se guardan ordenadas en el PC: Base Claude › Fotos del súper › súper › producto. Haz una de frente y otra de la tabla nutricional.</p>
-    <input type="file" id="supIn" accept="image/*" capture="environment" style="display:none" onchange="supSubir(this.files[0])">
+    <input type="file" id="supIn" accept="image/*" style="display:none" onchange="supSubir(this.files[0])">
   </section>
 
   <section id="s-claude">
@@ -402,19 +402,21 @@ async function subir(fs) {
 
 // «Hoy» (22/12): quién paga, qué se sube y tus pendientes (lo junta el PC con Base Claude\hoy\hoy.ps1; los pagos solo viajan con la clave)
 var hoyT = 0;
-function pintarHoy(j) {
+function pintarHoy(j, viejo) {
   var h = '', pg = j.pagos || [], sb = j.subir || [], pe = j.pendientes || [];
   $('hoyF').textContent = j.fecha ? '· ' + j.fecha : '';
   pg.forEach(function (x) { h += '<div>💶 <b>' + esc(x.nombre) + '</b> paga ' + String(x.precio).replace('.', ',') + ' € · ' + esc(x.cuando) + '</div>'; });
   sb.forEach(function (x) { h += '<div>📤 ' + (x.cuando === 'atrasado' ? '<b style="color:#ff6b6b">Atrasado</b>' : esc(x.cuando) + (x.hora ? ' ' + esc(x.hora) : '')) + ' · ' + esc(x.titulo || '') + (x.red ? ' <small style="color:#8d8d96">(' + esc(x.red) + ')</small>' : '') + '</div>'; });
   pe.slice(0, 5).forEach(function (x) { h += '<div>📌 ' + esc(x.texto) + (x.hilo ? ' <a href="' + esc(x.hilo) + '" target="_blank" style="color:var(--red);font-weight:600;text-decoration:none;font-size:13px">Abrir hilo ↗</a>' : '') + '</div>'; });
   if (pe.length > 5) h += '<div style="color:#8d8d96">… y ' + (pe.length - 5) + ' pendientes más (pestaña Pendientes)</div>';
+  var hd = new Date(), hs = hd.getFullYear() + '-' + String(hd.getMonth() + 1).padStart(2, '0') + '-' + String(hd.getDate()).padStart(2, '0');
+  if (viejo || String(j.generado || '').slice(0, 10) !== hs) h = '<div style="color:#ffd84d">⚠ Sin conexión con el PC: esto es lo del ' + esc(j.fecha || String(j.generado || '').slice(0, 10)) + ', puede no ser de hoy.</div>' + h;
   $('hoy').innerHTML = h || '<div>Hoy no tienes nada pendiente 🎉</div>';
 }
 async function hoy(forzar) {
   if (!forzar && Date.now() - hoyT < 300000) return; hoyT = Date.now();
   try { var r = await api('/api/hoy'); var j = await r.json(); if (j.error) throw new Error(j.error); pintarHoy(j); localStorage.setItem('tafpc_hoy', JSON.stringify(j)); }
-  catch (e) { hoyT = 0; if (!localStorage.getItem('tafpc_hoy')) $('hoy').innerHTML = '<div>No se pudo leer el día del PC.</div>'; }
+  catch (e) { hoyT = 0; var ch = null; try { ch = JSON.parse(localStorage.getItem('tafpc_hoy') || 'null'); } catch (x) {} if (ch) pintarHoy(ch, true); else $('hoy').innerHTML = '<div>No se pudo leer el día del PC.</div>'; }
 }
 
 // «Fotos del súper» (22/12): lo que falta por súper; cada foto se guarda en Base Claude › Fotos del súper › súper › producto
@@ -457,8 +459,8 @@ function supReducir(f) { return new Promise(function (ok) {
   img.onerror = function () { URL.revokeObjectURL(u); ok(f); }; img.src = u; }); }
 async function supSubir(f) {
   if (!f || !supPend) return; var q = supPend; supPend = null; aviso('Subiendo foto…');
-  try { var b = await supReducir(f); var j = await post(q, b); if (j.error) throw new Error(j.error); aviso('Guardada ✓ ' + j.carpeta); await superCargar(); }
-  catch (e) { aviso('No se pudo guardar la foto'); }
+  try { var b = await supReducir(f); var j = await post(q, b); if (j.error) throw new Error(j.error); aviso('Guardada ✓ ' + j.carpeta); if (q.indexOf('&x=') > 0) $('supOtro').value = ''; await superCargar(); }
+  catch (e) { aviso(e.message === 'vacia' ? 'La foto llegó vacía: vuelve a hacerla' : 'No se pudo guardar la foto'); }
 }
 
 // Navegación
@@ -481,7 +483,7 @@ setInterval(async function () { if (tab !== 'inicio' || document.hidden || carga
   }
   TEMA = 'tafpc-' + (await sha('taf-pc|' + K)).slice(0, 24);
   $('app').style.display = 'block'; $('nav').style.display = 'flex';
-  try { var ce = JSON.parse(localStorage.getItem('tafpc_est') || 'null'); if (ce) { pintarEstado(ce); conectado(false, 'Conectando…'); $('dot').className = 'dot'; } var ch = JSON.parse(localStorage.getItem('tafpc_hoy') || 'null'); if (ch) pintarHoy(ch); } catch (e) {}
+  try { var ce = JSON.parse(localStorage.getItem('tafpc_est') || 'null'); if (ce) { pintarEstado(ce); conectado(false, 'Conectando…'); $('dot').className = 'dot'; } var ch = JSON.parse(localStorage.getItem('tafpc_hoy') || 'null'); if (ch) pintarHoy(ch, true); } catch (e) {}
   ir('inicio');
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
