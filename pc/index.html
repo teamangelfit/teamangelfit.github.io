@@ -64,6 +64,10 @@
   .pi a { display:block; width:fit-content; color:var(--red); font-size:12.5px; margin-top:4px; text-decoration:none; font-weight:600; }
   .pi .ok { flex:0 0 38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--card2); color:var(--ok); font-size:17px; }
   .pi .ok:active { background:#0f2a1a; }
+  .sp { display:flex; align-items:center; gap:8px; } .sp .pt { flex:1; font-size:14.5px; line-height:1.3; }
+  .sp .fb { flex:0 0 auto; border:1px solid var(--line); background:var(--card2); color:var(--txt); border-radius:10px; padding:8px 9px; font-size:13px; }
+  .sp .fb.si { border-color:#1f6b3d; background:#0f2a1a; color:#7be0a5; } .sp.hz .pt { color:var(--mut); }
+  .prog2 { height:6px; border-radius:3px; background:#222; overflow:hidden; margin:2px 2px 10px; } .prog2 i { display:block; height:100%; background:var(--ok); }
   .pi.hz .pt { color:var(--mut); text-decoration:line-through; } .pi.hz .ok { color:var(--mut); }
   .num { display:inline-block; min-width:22px; height:22px; line-height:22px; text-align:center; border-radius:11px; background:var(--red); color:#fff; font-size:12px; margin-right:8px; }
   .vir { display:block; font-size:12px; color:var(--amb); margin-bottom:3px; font-weight:700; }
@@ -178,6 +182,18 @@
   </section>
 
   <!-- CLAUDE -->
+  <section id="s-super">
+    <div class="barra" id="supBar"></div>
+    <p class="nota" id="supInfo">Cargando…</p>
+    <div class="prog2"><i id="supProg" style="width:0"></i></div>
+    <div class="lista" id="supLista"><div>–</div></div>
+    <h2>Otro producto</h2>
+    <input type="text" id="supOtro" placeholder="Nombre del producto (p. ej. Kéfir +Proteínas)">
+    <div class="g" style="margin:8px 0"><button class="b cen" onclick="supFoto(-1,'frente')">📷 Foto de frente</button><button class="b cen" onclick="supFoto(-1,'etiqueta')">📷 Foto de la etiqueta</button></div>
+    <p class="nota">Se guardan ordenadas en el PC: Base Claude › Fotos del súper › súper › producto. Haz una de frente y otra de la tabla nutricional.</p>
+    <input type="file" id="supIn" accept="image/*" capture="environment" style="display:none" onchange="supSubir(this.files[0])">
+  </section>
+
   <section id="s-claude">
     <h2>Mandar a Claude</h2>
     <textarea id="nota" placeholder="Escribe una idea, un encargo o un recado para Claude…"></textarea>
@@ -200,6 +216,7 @@
   <button data-s="pantalla"><i>🖥️</i>Pantalla</button>
   <button data-s="movil"><i>📱</i>Móvil</button>
   <button data-s="ideas"><i>📋</i>Pendientes</button>
+  <button data-s="super"><i>🛒</i>Súper</button>
   <button data-s="claude"><i>✳️</i>Claude</button>
 </nav>
 <div class="msg" id="msg"></div>
@@ -390,7 +407,7 @@ function pintarHoy(j) {
   $('hoyF').textContent = j.fecha ? '· ' + j.fecha : '';
   pg.forEach(function (x) { h += '<div>💶 <b>' + esc(x.nombre) + '</b> paga ' + String(x.precio).replace('.', ',') + ' € · ' + esc(x.cuando) + '</div>'; });
   sb.forEach(function (x) { h += '<div>📤 ' + (x.cuando === 'atrasado' ? '<b style="color:#ff6b6b">Atrasado</b>' : esc(x.cuando) + (x.hora ? ' ' + esc(x.hora) : '')) + ' · ' + esc(x.titulo || '') + (x.red ? ' <small style="color:#8d8d96">(' + esc(x.red) + ')</small>' : '') + '</div>'; });
-  pe.slice(0, 5).forEach(function (x) { h += '<div>📌 ' + esc(x.texto) + (x.hilo ? ' <a href="' + esc(x.hilo) + '" target="_blank">Abrir hilo ↗</a>' : '') + '</div>'; });
+  pe.slice(0, 5).forEach(function (x) { h += '<div>📌 ' + esc(x.texto) + (x.hilo ? ' <a href="' + esc(x.hilo) + '" target="_blank" style="color:var(--red);font-weight:600;text-decoration:none;font-size:13px">Abrir hilo ↗</a>' : '') + '</div>'; });
   if (pe.length > 5) h += '<div style="color:#8d8d96">… y ' + (pe.length - 5) + ' pendientes más (pestaña Pendientes)</div>';
   $('hoy').innerHTML = h || '<div>Hoy no tienes nada pendiente 🎉</div>';
 }
@@ -400,12 +417,56 @@ async function hoy(forzar) {
   catch (e) { hoyT = 0; if (!localStorage.getItem('tafpc_hoy')) $('hoy').innerHTML = '<div>No se pudo leer el día del PC.</div>'; }
 }
 
+// «Fotos del súper» (22/12): lo que falta por súper; cada foto se guarda en Base Claude › Fotos del súper › súper › producto
+var SUP = null, supSel = localStorage.getItem('tafpc_sup') || 'lidl', supPend = null;
+function supPinta() {
+  if (!SUP) return;
+  $('supBar').innerHTML = SUP.map(function (s) { var f = s.items.filter(function (x) { return !(x.fr && x.et); }).length;
+    return '<button class="b' + (s.id === supSel ? ' sel' : '') + '" onclick="supElegir(\'' + s.id + '\')">' + esc(s.n) + (f ? ' · ' + f : '') + '</button>'; }).join('');
+  var s = SUP.filter(function (x) { return x.id === supSel; })[0] || SUP[0]; if (!s) return; supSel = s.id;
+  var hechos = s.items.filter(function (x) { return x.fr && x.et; }).length, n = s.items.length;
+  $('supInfo').textContent = n ? s.n + ': ' + hechos + ' de ' + n + ' productos con sus 2 fotos' : s.n + ': no falta nada de la lista. Puedes añadir otro abajo.';
+  $('supProg').style.width = n ? Math.round(hechos * 100 / n) + '%' : '100%';
+  function fila(x, idx) { return '<div class="sp' + (x.fr && x.et ? ' hz' : '') + '"><div class="pt">' + esc(x.n) + '</div>' +
+    '<button class="fb' + (x.fr ? ' si' : '') + '" onclick="supFoto(' + idx + ',\'frente\')">' + (x.fr ? '✓' : '📷') + ' Frente</button>' +
+    '<button class="fb' + (x.et ? ' si' : '') + '" onclick="supFoto(' + idx + ',\'etiqueta\')">' + (x.et ? '✓' : '📷') + ' Etiqueta</button></div>'; }
+  var h = s.items.map(function (x) { return fila(x, x.i); }).join('');
+  if (s.extra.length) h += '<div style="color:var(--mut);font-size:12px;letter-spacing:1px">AÑADIDOS POR TI</div>' + s.extra.map(function (x, k) { return fila(x, 'x' + k); }).join('');
+  $('supLista').innerHTML = h || '<div>No falta nada en ' + esc(s.n) + '.</div>';
+}
+function supElegir(id) { supSel = id; localStorage.setItem('tafpc_sup', id); supPinta(); }
+async function superCargar() {
+  try { var j = await (await api('/api/super')).json(); if (j.error) throw new Error(j.error); SUP = j.supers; supPinta(); }
+  catch (e) { if (!SUP) $('supInfo').textContent = 'No se pudo leer la lista del PC.'; fallo(e); }
+}
+function b64u(t) { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function supFoto(idx, tipo) {
+  var s = SUP && SUP.filter(function (x) { return x.id === supSel; })[0]; if (!s) return;
+  var q = '/api/super/foto?s=' + s.id + '&t=' + tipo;
+  if (idx === -1) { var n = ($('supOtro').value || '').trim(); if (!n) { aviso('Escribe primero el nombre'); $('supOtro').focus(); return; } q += '&x=' + b64u(n); }
+  else if (typeof idx === 'string') q += '&x=' + b64u(s.extra[+idx.slice(1)].n);
+  else q += '&i=' + idx;
+  supPend = q; $('supIn').value = ''; $('supIn').click();
+}
+// Se reduce en el móvil (lado largo 1600 px, JPEG) para que suba rápido
+function supReducir(f) { return new Promise(function (ok) {
+  var img = new Image(), u = URL.createObjectURL(f);
+  img.onload = function () { var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(u); c.toBlob(function (b) { ok(b || f); }, 'image/jpeg', 0.85); };
+  img.onerror = function () { URL.revokeObjectURL(u); ok(f); }; img.src = u; }); }
+async function supSubir(f) {
+  if (!f || !supPend) return; var q = supPend; supPend = null; aviso('Subiendo foto…');
+  try { var b = await supReducir(f); var j = await post(q, b); if (j.error) throw new Error(j.error); aviso('Guardada ✓ ' + j.carpeta); await superCargar(); }
+  catch (e) { aviso('No se pudo guardar la foto'); }
+}
+
 // Navegación
 function ir(s) {
   tab = s;
   document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); });
   document.querySelectorAll('section').forEach(function (x) { x.classList.toggle('on', x.id === 's-' + s); });
-  if (s === 'inicio') { estado(); hoy(); } if (s === 'pantalla') pantalla(); if (s === 'movil') movil(); if (s === 'ideas') ideas(); if (s === 'claude') notas();
+  if (s === 'inicio') { estado(); hoy(); } if (s === 'pantalla') pantalla(); if (s === 'movil') movil(); if (s === 'ideas') ideas(); if (s === 'claude') notas(); if (s === 'super') superCargar();
 }
 document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { ir(b.dataset.s); }; });
 document.addEventListener('visibilitychange', function () { if (!document.hidden) ir(tab); });
