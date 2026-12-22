@@ -80,6 +80,8 @@
 <main id="app" style="display:none">
   <!-- INICIO -->
   <section id="s-inicio" class="on">
+    <h2 style="margin-top:4px">Hoy <span id="hoyF" style="color:var(--mut,#8d8d96);letter-spacing:0;text-transform:none;font-weight:400"></span></h2>
+    <div class="lista" id="hoy"><div>Cargando…</div></div>
     <div class="g g3">
       <div class="c"><small>Consumo</small><b id="w">–</b></div>
       <div class="c"><small>Luz hoy</small><b id="eur">–</b></div>
@@ -381,12 +383,29 @@ async function subir(fs) {
   $('subNota').textContent = 'Listo. Está en Base Claude › 00 Entrada › Desde el móvil.'; $('arch').value = '';
 }
 
+// «Hoy» (22/12): quién paga, qué se sube y tus pendientes (lo junta el PC con Base Claude\hoy\hoy.ps1; los pagos solo viajan con la clave)
+var hoyT = 0;
+function pintarHoy(j) {
+  var h = '', pg = j.pagos || [], sb = j.subir || [], pe = j.pendientes || [];
+  $('hoyF').textContent = j.fecha ? '· ' + j.fecha : '';
+  pg.forEach(function (x) { h += '<div>💶 <b>' + esc(x.nombre) + '</b> paga ' + String(x.precio).replace('.', ',') + ' € · ' + esc(x.cuando) + '</div>'; });
+  sb.forEach(function (x) { h += '<div>📤 ' + (x.cuando === 'atrasado' ? '<b style="color:#ff6b6b">Atrasado</b>' : esc(x.cuando) + (x.hora ? ' ' + esc(x.hora) : '')) + ' · ' + esc(x.titulo || '') + (x.red ? ' <small style="color:#8d8d96">(' + esc(x.red) + ')</small>' : '') + '</div>'; });
+  pe.slice(0, 5).forEach(function (x) { h += '<div>📌 ' + esc(x.texto) + (x.hilo ? ' <a href="' + esc(x.hilo) + '" target="_blank">Abrir hilo ↗</a>' : '') + '</div>'; });
+  if (pe.length > 5) h += '<div style="color:#8d8d96">… y ' + (pe.length - 5) + ' pendientes más (pestaña Pendientes)</div>';
+  $('hoy').innerHTML = h || '<div>Hoy no tienes nada pendiente 🎉</div>';
+}
+async function hoy(forzar) {
+  if (!forzar && Date.now() - hoyT < 300000) return; hoyT = Date.now();
+  try { var r = await api('/api/hoy'); var j = await r.json(); if (j.error) throw new Error(j.error); pintarHoy(j); localStorage.setItem('tafpc_hoy', JSON.stringify(j)); }
+  catch (e) { hoyT = 0; if (!localStorage.getItem('tafpc_hoy')) $('hoy').innerHTML = '<div>No se pudo leer el día del PC.</div>'; }
+}
+
 // Navegación
 function ir(s) {
   tab = s;
   document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); });
   document.querySelectorAll('section').forEach(function (x) { x.classList.toggle('on', x.id === 's-' + s); });
-  if (s === 'inicio') estado(); if (s === 'pantalla') pantalla(); if (s === 'movil') movil(); if (s === 'ideas') ideas(); if (s === 'claude') notas();
+  if (s === 'inicio') { estado(); hoy(); } if (s === 'pantalla') pantalla(); if (s === 'movil') movil(); if (s === 'ideas') ideas(); if (s === 'claude') notas();
 }
 document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { ir(b.dataset.s); }; });
 document.addEventListener('visibilitychange', function () { if (!document.hidden) ir(tab); });
@@ -401,7 +420,7 @@ setInterval(async function () { if (tab !== 'inicio' || document.hidden || carga
   }
   TEMA = 'tafpc-' + (await sha('taf-pc|' + K)).slice(0, 24);
   $('app').style.display = 'block'; $('nav').style.display = 'flex';
-  try { var ce = JSON.parse(localStorage.getItem('tafpc_est') || 'null'); if (ce) { pintarEstado(ce); conectado(false, 'Conectando…'); $('dot').className = 'dot'; } } catch (e) {}
+  try { var ce = JSON.parse(localStorage.getItem('tafpc_est') || 'null'); if (ce) { pintarEstado(ce); conectado(false, 'Conectando…'); $('dot').className = 'dot'; } var ch = JSON.parse(localStorage.getItem('tafpc_hoy') || 'null'); if (ch) pintarHoy(ch); } catch (e) {}
   ir('inicio');
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
