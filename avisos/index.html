@@ -95,7 +95,9 @@
 
   // La clave llega una vez en el enlace (#k=...) y se guarda en el móvil; no viaja en la dirección
   var m = /[#&]k=([a-f0-9]{20,})/i.exec(location.hash);
-  if (m) { LS.setItem('avz_k', m[1]); history.replaceState(null, '', location.pathname); }
+  if (m) { LS.setItem('avz_k', m[1]); }
+  /* 25/12: en iPhone, la app de la pantalla de inicio guarda sus datos aparte de Safari. Si se quita la clave del enlace antes de «Añadir a pantalla de inicio», el icono abre sin clave. Por eso solo se quita cuando ya se abre desde el icono. */
+  if (m && (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true)) history.replaceState(null, '', location.pathname);
   var KEY = LS.getItem('avz_k') || '';
   var TAB = LS.getItem('avz_tab') || 'pendiente';
   var DATA = null; try { DATA = JSON.parse(LS.getItem('avz_data') || 'null'); } catch (e) { }
@@ -121,7 +123,7 @@
 
   function banner() {
     var h = '';
-    if (!KEY) h = '<div class="banner"><b>Falta tu enlace personal.</b><br>Abre esta app desde el enlace que te mandó Claude en el hilo «Crear app propia de avisos TAF».</div>';
+    if (!KEY) h = '<div class="banner"><b>Falta tu enlace personal.</b><br>Ábrela desde el botón «TAF Avisos» de la mini app «Para revisar» (apartado 📲 Instalar en el móvil) y, desde ahí, Compartir › Añadir a pantalla de inicio.</div>';
     else if (ios && !standalone) h = '<div class="banner"><b>Instálala para recibir avisos:</b><br>1. Toca <b>Compartir</b> (el cuadrado con la flecha) abajo en Safari.<br>2. Elige <b>Añadir a pantalla de inicio</b>.<br>3. Abre <b>TAF Avisos</b> desde el icono y toca «Activar avisos».</div>';
     else if (!('Notification' in window) || !('serviceWorker' in navigator)) h = '<div class="banner">Este navegador no admite avisos. En iPhone, ábrela desde el icono de la pantalla de inicio.</div>';
     else if (Notification.permission === 'denied') h = '<div class="banner"><b>Avisos bloqueados.</b><br>Actívalos en Ajustes › Notificaciones › TAF Avisos y vuelve a abrir la app.</div>';
